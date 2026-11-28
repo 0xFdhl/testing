@@ -43,7 +43,7 @@ export function ProductCard({
               fill
               className={
                 isCatalog
-                  ? `object-cover ${product.imagePosition ?? "object-center"} transition-transform duration-500 group-hover:scale-[1.02]`
+                  ? "object-cover object-left scale-[0.96] transition-transform duration-500 group-hover:scale-[0.98]"
                   : "object-contain object-center p-2 transition-transform duration-500 group-hover:scale-[1.02]"
               }
               sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"

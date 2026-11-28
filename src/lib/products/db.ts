@@ -86,6 +86,7 @@ function mapDbProduct(p: DbProduct): Product {
     category: p.category as ProductCategory,
     sizes,
     image: p.images[0] ?? "",
+    images: p.images,
     imagePosition: "object-center",
     colors: DEFAULT_COLORS,
     price: p.price,

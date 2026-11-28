@@ -4,21 +4,16 @@ export function HeroStatic() {
   return (
     <section
       aria-label="Discover the collection"
-      className="relative h-svh w-full shrink-0 overflow-hidden bg-black"
+      className="relative z-0 flex h-svh w-full shrink-0 items-center justify-center overflow-hidden bg-white"
     >
-      <div className="absolute inset-0">
+      <div className="relative h-[74svh] max-h-[640px] w-[min(82vw,480px)]">
         <Image
           src="/products/varcasvi/Fire%20man%20claps%20jacket%20-%20Jill%20valentine%20.webp"
           alt=""
           fill
           priority
-          sizes="100vw"
-          className="object-cover object-center opacity-65"
-        />
-        <div aria-hidden className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(0,0,0,0.18)_0%,rgba(0,0,0,0.62)_85%)]" />
-        <div
-          aria-hidden
-          className="absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,0.42)_0%,rgba(0,0,0,0.15)_42%,rgba(0,0,0,0.5)_100%)]"
+          sizes="(max-width: 768px) 82vw, 480px"
+          className="object-contain object-center"
         />
       </div>
     </section>

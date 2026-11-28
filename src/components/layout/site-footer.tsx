@@ -91,22 +91,22 @@ export function SiteFooter() {
         }}
       />
 
-   <div className="relative mx-auto grid h-full max-w-[1600px] grid-cols-[auto_auto_1fr] grid-rows-[1fr_auto] gap-x-12 gap-y-3 px-[5vw] py-5 sm:gap-x-16 md:py-6">
-      <FooterColumn title="information" links={informationLinks} />
-      <FooterColumn title="contact" links={contactLinks} />
-      <div className="hidden sm:block" />
+      <div className="relative mx-auto grid h-full max-w-[1600px] grid-cols-[auto_auto_1fr] grid-rows-[1fr_auto] gap-x-12 gap-y-3 px-[5vw] py-5 sm:gap-x-16 md:py-6">
+        <FooterColumn title="information" links={informationLinks} />
+        <FooterColumn title="contact" links={contactLinks} />
+        <div className="hidden sm:block" />
 
-      <p className="col-span-2 self-end text-[11px] text-white/55 sm:text-xs">
-        © {new Date().getFullYear()} · bebetter
-      </p>
-      <Link
-        href="/"
-        aria-label="varcasvi_ home"
-        className="self-end justify-self-end text-3xl font-black leading-none tracking-[-0.1em] text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:text-4xl"
-      >
-        bbr
-      </Link>
-    </div>
+        <p className="col-span-2 self-end text-[11px] text-white/55 sm:text-xs">
+          © {new Date().getFullYear()} · bebetter
+        </p>
+        {/* <Link
+          href="/"
+          aria-label="varcasvi_ home"
+          className="self-end justify-self-end text-3xl font-black leading-none tracking-[-0.1em] text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:text-4xl"
+        >
+          bbr
+        </Link> */}
+      </div>
     </footer>
   );
 }

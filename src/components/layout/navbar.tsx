@@ -51,7 +51,7 @@ export type { NavLinkItem } from "@/config/navigation";
 
 export type NavbarVariant = "transparent" | "solid";
 
-export type NavbarLayout = "default" | "shop" | "hero";
+export type NavbarLayout = "default" | "shop" | "hero" | "centered";
 
 export interface NavbarProps {
   variant?: NavbarVariant;
@@ -132,64 +132,15 @@ function NavbarActionButton({
   );
 }
 
-/** The homepage wordmark lives in the navbar and moves from the hero into its header position. */
+/** The homepage wordmark is centered in the hero-layout navbar. */
 function AnimatedNavbarLogo({
   isLight,
-  isHeroLayout,
-  heroHeight,
   className,
 }: {
   isLight: boolean;
-  isHeroLayout?: boolean;
-  heroHeight?: number;
   className?: string;
 }) {
   const prefersReducedMotion = useReducedMotion();
-  const titleRef = useRef<HTMLHeadingElement>(null);
-  const [smallTitleScale, setSmallTitleScale] = useState(0.08);
-  const { scrollY } = useScroll();
-  const smoothScrollY = useSpring(scrollY, { stiffness: 90, damping: 26, mass: 0.5 });
-  const titleY = useTransform(smoothScrollY, [0, (heroHeight ?? 720) * 0.12], ["0svh", "-45svh"]);
-  const titleScale = useTransform(smoothScrollY, [0, (heroHeight ?? 720) * 0.12], [1, smallTitleScale]);
-
-  useEffect(() => {
-    if (!isHeroLayout) return;
-    const measureTitle = () => {
-      const title = titleRef.current;
-      if (!title) return;
-      const fontSize = Number.parseFloat(window.getComputedStyle(title).fontSize);
-      if (fontSize > 0) setSmallTitleScale(Math.min(1, 22 / fontSize));
-    };
-    measureTitle();
-    window.addEventListener("resize", measureTitle);
-    return () => window.removeEventListener("resize", measureTitle);
-  }, [isHeroLayout]);
-
-  if (isHeroLayout) {
-    return (
-      <div className="pointer-events-none fixed inset-0 z-[60] flex items-center justify-center">
-        <motion.h1
-          ref={titleRef}
-          className="block select-none whitespace-nowrap font-sans text-[clamp(2.5rem,15vw,15rem)] font-bold leading-[0.78] tracking-[-0.14em]"
-          style={{
-            y: prefersReducedMotion ? 0 : titleY,
-            scale: prefersReducedMotion ? 1 : titleScale,
-          }}
-          animate={{ color: isLight ? "#0a0a0a" : "#ffffff" }}
-          transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.35, ease: NAVBAR_EASE }}
-        >
-          <Link
-            href="/"
-            aria-label="varcasvi_ home"
-            className="pointer-events-auto rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current"
-          >
-            varcasvi_
-          </Link>
-        </motion.h1>
-      </div>
-    );
-  }
-
   const textClass =
     "block select-none whitespace-nowrap font-sans text-lg font-bold leading-none tracking-[-0.14em] lowercase sm:text-xl";
 
@@ -240,6 +191,7 @@ export function Navbar({
   const isTransparent = variant === "transparent";
   const isShopLayout = layout === "shop";
   const isHeroLayout = layout === "hero";
+  const isCenteredLayout = isHeroLayout || layout === "centered";
   const navLinks = isShopLayout ? shopNavLinks : mainNavLinks;
   const pathnameRef = useRef(pathname);
   useEffect(() => { pathnameRef.current = pathname; }, [pathname]);
@@ -263,13 +215,18 @@ export function Navbar({
 
   const pastHeroOpacity = useTransform(smoothScrollY, (y) => {
     if (pathnameRef.current !== "/") return 0;
-    const start = heroHeight * 0.11;
-    const end = heroHeight * 0.13;
+    const start = heroHeight * 0.08;
+    const end = heroHeight * 0.2;
     if (y <= start) return 0;
     if (y >= end) return 1;
     const t = (y - start) / (end - start);
     return EASE_RISE(t);
   });
+  const heroBackgroundY = useTransform(
+    pastHeroOpacity,
+    [0, 1],
+    ["-100%", "0%"],
+  );
 
   const creamOpacity = useTransform(
     [scrollBackdropOpacity, pastHeroOpacity],
@@ -361,16 +318,14 @@ export function Navbar({
 
   const revealBackground = hoverRevealEnabled && isHovered;
   const isLightSurface = isTransparent
-    ? isHeroLayout
-      ? pastHero || revealBackground
-      : scrolled || revealBackground
+    ? isCenteredLayout || scrolled || revealBackground
     : false;
 
   const isLinkActive = (href: string): boolean =>
     href === "/" ? pathname === "/" : pathname.startsWith(href);
 
   const mobileMenuTheme =
-    isShopLayout || isHeroLayout || !isTransparent
+    isShopLayout || !isTransparent
       ? "dark"
       : isLightSurface
         ? "light"
@@ -433,7 +388,7 @@ export function Navbar({
               <motion.div
                 aria-hidden
                 className="pointer-events-none absolute inset-0 z-0 bg-white"
-                style={{ opacity: pastHeroOpacity }}
+                style={{ y: heroBackgroundY }}
               />
             ) : (
               <>
@@ -451,16 +406,31 @@ export function Navbar({
             )
           )}
 
-          <div className="relative z-10 mx-auto h-full max-w-[1600px] px-4 sm:px-6 md:px-12 lg:px-16">
-            {isHeroLayout || isShopLayout ? (
+          <div
+            className={cn(
+              "relative z-10 mx-auto h-full max-w-[1600px]",
+              isCenteredLayout
+                ? "px-[2.5vw]"
+                : "px-4 sm:px-6 md:px-12 lg:px-16",
+            )}
+          >
+            {isCenteredLayout || isShopLayout ? (
               <div className="grid h-full grid-cols-[1fr_auto_1fr] items-center gap-3">
                 <div className="flex min-w-0 items-center justify-start gap-2">
                   <nav
-                    className="hidden min-w-0 overflow-x-auto md:block [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                    className={cn(
+                      "min-w-0 overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+                      isCenteredLayout ? "block" : "hidden md:block",
+                    )}
                     aria-label="Main navigation"
                     onMouseLeave={isShopLayout ? undefined : handleHoverEnd}
                   >
-                    <ul className="flex w-max items-center gap-6 lg:gap-10">
+                    <ul
+                      className={cn(
+                        "flex w-max items-center",
+                        isCenteredLayout ? "gap-4 sm:gap-6" : "gap-6 lg:gap-10",
+                      )}
+                    >
                       {navLinks.map((link) =>
                         isShopLayout ? (
                           <li key={link.id}>
@@ -472,6 +442,15 @@ export function Navbar({
                                   ? "opacity-100"
                                   : "opacity-75 hover:opacity-100",
                               )}
+                            >
+                              {link.label}
+                            </Link>
+                          </li>
+                        ) : isCenteredLayout ? (
+                          <li key={link.id}>
+                            <Link
+                              href={link.href}
+                              className="block whitespace-nowrap rounded-sm py-2 text-[10px] font-normal tracking-[-0.04em] text-neutral-600 transition-colors hover:text-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black sm:text-xs"
                             >
                               {link.label}
                             </Link>
@@ -491,12 +470,14 @@ export function Navbar({
                   </nav>
                 </div>
 
-        <AnimatedNavbarLogo
-                  isLight={isLightSurface}
-                  isHeroLayout={isHeroLayout}
-          heroHeight={heroHeight}
-                  className="relative z-10 justify-self-center"
-                />
+                {isHeroLayout ? (
+                  <span aria-hidden className="justify-self-center" />
+                ) : (
+                  <AnimatedNavbarLogo
+                    isLight={isLightSurface}
+                    className="relative z-10 justify-self-center"
+                  />
+                )}
 
                 <div
                   className="relative z-10 col-start-3 flex items-center justify-end gap-2.5 sm:gap-4 md:gap-5 lg:gap-6"

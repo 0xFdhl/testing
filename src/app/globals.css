@@ -45,3 +45,22 @@ body {
   color: var(--foreground);
   font-family: var(--font-creato-display), system-ui, sans-serif;
 }
+
+@keyframes route-enter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.route-transition-enter {
+  animation: route-enter 320ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .route-transition-enter {
+    animation: none;
+  }
+}

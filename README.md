@@ -148,6 +148,9 @@ npm run dev                  # http://localhost:3000
 
 ## Testing
 
+Setup PostgreSQL lokal yang terisolasi untuk tes integrasi pembayaran ada di
+[docs/payment-test-database.md](./docs/payment-test-database.md).
+
 ```bash
 npm run test         # vitest
 npm run test:watch

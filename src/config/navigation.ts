@@ -18,6 +18,7 @@ export type NavLink = {
 export const mainNavLinks: NavLinkItem[] = [
   { id: "home", href: "/", label: "HOME" },
   { id: "shop", href: "/shop", label: "CATALOG" },
+  // { id: "custom-order", href: "/shop?q=custom", label: "CUSTOM ORDER" },
 ];
 
 export const shopNavLinks: NavLinkItem[] = [

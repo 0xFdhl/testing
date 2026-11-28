@@ -22,17 +22,17 @@ export function NewArrivalCard({ product }: NewArrivalCardProps) {
               src={product.image}
               alt={product.name}
               fill
-              className="object-cover transition-transform duration-500 group-hover:scale-[1.02]"
+              className="object-contain transition-transform duration-500 group-hover:scale-[1.02]"
               sizes="(max-width: 768px) 72vw, 20vw"
             />
           )}
         </div>
 
         <div className="mt-3 space-y-0.5 sm:mt-4">
-          <p className="text-[11px] font-normal leading-tight tracking-[-0.02em] text-black sm:text-xs">
+          <p className="text-xs font-normal leading-tight tracking-[-0.02em] text-black sm:text-sm">
             {product.name}
           </p>
-          <p className="text-[10px] leading-tight text-neutral-500 sm:text-[11px]">
+          <p className="text-[11px] leading-tight text-neutral-500 sm:text-xs">
             {formatIdr(product.price)}
           </p>
         </div>

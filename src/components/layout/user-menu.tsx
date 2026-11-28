@@ -265,7 +265,7 @@ export function UserMenu({ isLight }: { isLight: boolean }) {
           )}
         >
           <NavUserIcon />
-          <span className="hidden text-[11px] font-semibold tracking-[0.22em] md:inline">
+          <span className="hidden whitespace-nowrap text-[clamp(1px,0.2vw+6px,11px)] font-semibold tracking-[0.15em] md:inline sm:tracking-[0.18em]">
             SIGN IN
           </span>
         </Link>

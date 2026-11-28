@@ -20,6 +20,7 @@ export type Product = {
   category: ProductCategory;
   sizes: ProductSize[];
   image: string;
+  images?: string[];
   imagePosition?: string;
   colors?: ProductColor[];
   price: number;
