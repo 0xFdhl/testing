@@ -48,9 +48,9 @@ export function CartAddedToast() {
           }
           transition={{ duration: DURATION_FAST, ease: EASE_OUT }}
           className={cn(
-            "fixed top-[calc(var(--navbar-height)+0.75rem)] right-4 z-[60] w-[min(100vw-2rem,22rem)]",
+            "fixed top-[calc(var(--site-header-height)+0.75rem)] right-4 z-[60] w-[min(100vw-2rem,22rem)]",
             "rounded-sm bg-white shadow-[0_8px_30px_rgba(0,0,0,0.12)]",
-            "md:top-[calc(var(--navbar-height-md)+1rem)] md:right-8",
+            "md:top-[calc(var(--site-header-height-md)+1rem)] md:right-8",
           )}
         >
           <div className="flex items-center justify-between gap-3 border-b border-black/8 px-4 py-3">

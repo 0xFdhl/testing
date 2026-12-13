@@ -30,7 +30,7 @@ export default async function ProductPage({ params }: Props) {
     <main id="main-content" className="min-h-screen bg-white">
       <ProductJsonLd product={product} />
       <Navbar variant="solid" layout="shop" />
-      <div className="pt-[var(--navbar-height)] md:pt-[var(--navbar-height-md)]">
+      <div className="pt-[var(--site-header-height)] md:pt-[var(--site-header-height-md)]">
         <ProductDetail product={product} />
         <YouMayLike products={relatedProducts} />
       </div>

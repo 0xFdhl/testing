@@ -45,16 +45,16 @@ export default async function AccountPage() {
     <main id="main-content" className="min-h-screen bg-white">
       <Navbar variant="solid" layout="shop" />
 
-      <div className="mx-auto max-w-3xl px-5 pt-28 pb-20 md:px-10 md:pt-32">
-        <div className="flex items-center gap-5">
+      <div className="mx-auto max-w-3xl px-4 pt-[calc(var(--site-header-height)+1.5rem)] pb-16 sm:px-6 sm:pb-20 md:px-10 md:pt-[calc(var(--site-header-height-md)+2rem)]">
+        <div className="flex items-center gap-3 sm:gap-5">
           {session.user.image ? (
             <img
               src={session.user.image}
               alt={session.user.name ?? "User"}
-              className="h-16 w-16 rounded-full object-cover ring-2 ring-zinc-200"
+            className="h-14 w-14 rounded-full object-cover ring-2 ring-zinc-200 sm:h-16 sm:w-16"
             />
           ) : (
-            <span className="flex h-16 w-16 items-center justify-center rounded-full bg-zinc-200 text-xl font-bold text-zinc-500">
+            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-zinc-200 text-xl font-bold text-zinc-500 sm:h-16 sm:w-16">
               {session.user.name?.charAt(0)?.toUpperCase() ?? "?"}
             </span>
           )}
@@ -68,24 +68,24 @@ export default async function AccountPage() {
           </div>
         </div>
 
-        <div className="mt-10 grid grid-cols-3 gap-4">
-          <div className="rounded-lg border border-zinc-200 p-4">
-            <p className="text-2xl font-bold text-black">{totalOrders}</p>
+        <div className="mt-8 grid grid-cols-2 gap-3 sm:mt-10 sm:grid-cols-3 sm:gap-4">
+          <div className="rounded-lg border border-zinc-200 p-3 sm:p-4">
+            <p className="text-xl font-bold text-black sm:text-2xl">{totalOrders}</p>
             <p className="mt-1 text-xs text-zinc-500 uppercase tracking-wider">Orders</p>
           </div>
-          <div className="rounded-lg border border-zinc-200 p-4">
-            <p className="text-2xl font-bold text-black">{formatIdr(totalSpent)}</p>
+          <div className="rounded-lg border border-zinc-200 p-3 sm:p-4">
+            <p className="break-words text-lg font-bold text-black sm:text-xl">{formatIdr(totalSpent)}</p>
             <p className="mt-1 text-xs text-zinc-500 uppercase tracking-wider">Total Spent</p>
           </div>
-          <div className="rounded-lg border border-zinc-200 p-4">
-            <p className="text-sm font-bold text-black">
+          <div className="col-span-2 rounded-lg border border-zinc-200 p-3 sm:col-span-1 sm:p-4">
+            <p className="text-sm font-bold text-black sm:text-base">
               {lastOrder ? formatDate(lastOrder.createdAt) : "—"}
             </p>
             <p className="mt-1 text-xs text-zinc-500 uppercase tracking-wider">Last Order</p>
           </div>
         </div>
 
-        <div className="mt-12">
+        <div className="mt-10 sm:mt-12">
           <h2 className="text-lg font-bold text-black">Order History</h2>
 
           {orders.length === 0 ? (
@@ -105,7 +105,7 @@ export default async function AccountPage() {
               {orders.map((order) => (
                 <div
                   key={order.externalId}
-                  className="flex items-center justify-between rounded-lg border border-zinc-200 px-5 py-4"
+                  className="flex flex-col gap-3 rounded-lg border border-zinc-200 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5"
                 >
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium text-black">
@@ -117,12 +117,12 @@ export default async function AccountPage() {
                       {order.lineItems.length > 1 ? "s" : ""}
                     </p>
                   </div>
-                  <div className="ml-4 flex items-center gap-4">
-                    <span className="text-sm font-semibold text-black">
+                  <div className="flex w-full items-center justify-between gap-3 sm:ml-4 sm:w-auto sm:gap-4">
+                    <span className="whitespace-nowrap text-sm font-semibold text-black">
                       {formatIdr(order.amount)}
                     </span>
                     <span
-                      className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider ${statusStyles[order.status] ?? "bg-zinc-100 text-zinc-500"}`}
+                      className={`inline-flex shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider ${statusStyles[order.status] ?? "bg-zinc-100 text-zinc-500"}`}
                     >
                       {statusLabels[order.status] ?? order.status}
                     </span>

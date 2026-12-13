@@ -140,7 +140,7 @@ export function NavSearch({ open, onClose, isLight }: NavSearchProps) {
             exit={{ opacity: 0, y: -12 }}
             transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
             className={cn(
-              "fixed inset-x-0 top-[calc(var(--navbar-height)+env(safe-area-inset-top))] z-[90] border-b px-4 py-4 shadow-lg sm:px-6 md:top-[calc(var(--navbar-height-md)+env(safe-area-inset-top))] md:px-12 lg:px-16",
+              "fixed inset-x-0 top-[calc(var(--site-header-height)+env(safe-area-inset-top))] z-[90] border-b px-4 py-4 shadow-lg sm:px-6 md:top-[calc(var(--site-header-height-md)+env(safe-area-inset-top))] md:px-12 lg:px-16",
               isLight
                 ? "border-black/10 bg-white text-black"
                 : "border-white/10 bg-[#0A0A0A] text-white",

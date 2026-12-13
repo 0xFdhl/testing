@@ -47,17 +47,17 @@ export function ProductDetail({ product }: ProductDetailProps) {
   };
 
   return (
-    <section className="mx-auto grid min-h-[calc(100svh-var(--navbar-height))] max-w-[1600px] grid-cols-1 content-center gap-8 px-4 py-8 sm:px-5 sm:py-10 md:min-h-[calc(100svh-var(--navbar-height-md))] md:grid-cols-12 md:gap-6 md:px-10 md:py-12 lg:gap-10 lg:px-14">
+    <section className="mx-auto grid min-h-[calc(100svh-var(--site-header-height))] max-w-[1600px] grid-cols-1 content-center gap-8 px-4 py-8 sm:px-6 sm:py-10 md:min-h-[calc(100svh-var(--site-header-height-md))] md:grid-cols-2 md:gap-8 md:px-8 md:py-10 xl:grid-cols-12 xl:gap-8 xl:px-12 xl:py-12 2xl:gap-10 2xl:px-14">
 
       {/* Kiri — judul, harga & deskripsi */}
-      <div className="flex flex-col justify-center md:col-span-3 lg:col-span-3">
+      <div className="flex flex-col justify-center md:col-start-1 md:row-start-1 xl:col-span-3 xl:col-start-auto xl:row-start-auto">
         <h1 className="text-left font-sans leading-[1.1] text-black">
           {product.badge && (
             <span className="mb-2 block text-lg font-bold tracking-tight uppercase md:text-xl">
               ({product.badge})
             </span>
           )}
-          <span className="block text-3xl font-bold tracking-tight uppercase sm:text-4xl md:text-[2.75rem] lg:text-5xl">
+          <span className="block break-words text-3xl font-bold tracking-tight uppercase sm:text-4xl md:text-[2.75rem] xl:text-5xl">
             {product.name}
           </span>
         </h1>
@@ -75,8 +75,8 @@ export function ProductDetail({ product }: ProductDetailProps) {
       </div>
 
       {/* Tengah — gambar produk */}
-      <div className="relative flex items-center justify-center md:col-span-6 lg:col-span-6">
-        <div className="relative aspect-[3/4] w-full max-w-[380px] bg-white sm:max-w-[420px] md:max-w-[400px] lg:max-w-[440px]">
+      <div className="relative flex items-center justify-center md:col-start-2 md:row-span-2 md:row-start-1 xl:col-span-6 xl:col-start-auto xl:row-span-1 xl:row-start-auto">
+        <div className="relative aspect-[3/4] w-full max-w-[380px] bg-white sm:max-w-[420px] md:max-w-none xl:max-w-[440px] 2xl:max-w-[480px]">
           {productImages[safeImageIndex] && (
             <Image
               src={productImages[safeImageIndex]}
@@ -117,7 +117,7 @@ export function ProductDetail({ product }: ProductDetailProps) {
       </div>
 
       {/* Kanan — size, CTA, accordions */}
-      <div className="flex flex-col justify-center md:col-span-3 lg:col-span-3">
+      <div className="flex flex-col justify-center md:col-start-1 md:row-start-2 xl:col-span-3 xl:col-start-auto xl:row-start-auto">
         <div>
           <div className="mb-4 flex items-end justify-between gap-4">
             <p className="text-xs font-medium tracking-[0.14em] text-black uppercase sm:text-sm">

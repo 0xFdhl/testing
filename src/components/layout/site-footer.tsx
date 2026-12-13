@@ -1,5 +1,3 @@
-import Link from "next/link";
-
 const informationLinks = [
   { label: "Terms of service", href: "/terms-of-service" },
   { label: "Privacy policy", href: "/privacy-policy" },
@@ -91,7 +89,7 @@ export function SiteFooter() {
         }}
       />
 
-      <div className="relative mx-auto grid h-full max-w-[1600px] grid-cols-[auto_auto_1fr] grid-rows-[1fr_auto] gap-x-12 gap-y-3 px-[5vw] py-5 sm:gap-x-16 md:py-6">
+      <div className="relative mx-auto grid h-full max-w-[1600px] grid-cols-2 grid-rows-[1fr_auto] gap-x-6 gap-y-5 px-5 py-6 sm:grid-cols-[auto_auto_1fr] sm:gap-x-12 sm:gap-y-3 sm:px-[5vw] sm:py-7 md:gap-x-16 md:py-6">
         <FooterColumn title="information" links={informationLinks} />
         <FooterColumn title="contact" links={contactLinks} />
         <div className="hidden sm:block" />

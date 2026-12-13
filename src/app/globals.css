@@ -9,6 +9,10 @@
   --brand-gold: #c4a574;
   --navbar-height: 3.75rem;
   --navbar-height-md: 5.25rem;
+  --announcement-height: 1.75rem;
+  --announcement-total-height: calc(var(--announcement-height) + env(safe-area-inset-top));
+  --site-header-height: calc(var(--navbar-height) + var(--announcement-total-height));
+  --site-header-height-md: calc(var(--navbar-height-md) + var(--announcement-total-height));
 }
 
 @theme inline {
@@ -59,8 +63,22 @@ body {
   animation: route-enter 320ms ease-out both;
 }
 
+@keyframes announcement-scroll {
+  to {
+    transform: translateX(-6.25%);
+  }
+}
+
+.announcement-track {
+  animation: announcement-scroll 24s linear infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .route-transition-enter {
     animation: none;
+  }
+
+  .announcement-track {
+    animation-play-state: paused;
   }
 }

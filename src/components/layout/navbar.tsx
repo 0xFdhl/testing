@@ -26,6 +26,7 @@ import {
 import { NavSearch } from "@/components/layout/nav-search";
 import { MobileMenuDrawer } from "@/components/layout/mobile-menu-drawer";
 import { UserMenu } from "@/components/layout/user-menu";
+import { AnnouncementBar } from "@/components/layout/announcement-bar";
 import { cn } from "@/lib/utils";
 import {
   EASE_RISE,
@@ -198,7 +199,7 @@ export function Navbar({
 
   const [isHovered, setIsHovered] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const [pastHero, setPastHero] = useState(false);
+  const [, setPastHero] = useState(false);
   const [heroHeight, setHeroHeight] = useState(720);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -333,9 +334,10 @@ export function Navbar({
 
   return (
     <>
+      <AnnouncementBar />
       <motion.header
         className={cn(
-          "fixed inset-x-0 top-0 z-50 pt-[env(safe-area-inset-top)]",
+          "fixed inset-x-0 top-[var(--announcement-total-height)] z-50",
           className,
         )}
         onMouseLeave={handleHeaderLeave}
@@ -420,7 +422,7 @@ export function Navbar({
                   <nav
                     className={cn(
                       "min-w-0 overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
-                      isCenteredLayout ? "block" : "hidden md:block",
+                      isCenteredLayout ? "hidden min-[480px]:block" : "hidden md:block",
                     )}
                     aria-label="Main navigation"
                     onMouseLeave={isShopLayout ? undefined : handleHoverEnd}
@@ -480,7 +482,7 @@ export function Navbar({
                 )}
 
                 <div
-                  className="relative z-10 col-start-3 flex items-center justify-end gap-2.5 sm:gap-4 md:gap-5 lg:gap-6"
+                  className="relative z-10 col-start-3 flex items-center justify-end gap-1 sm:gap-2.5 md:gap-5 lg:gap-6"
                   onMouseEnter={
                     !isShopLayout && hoverRevealEnabled
                       ? handleHoverStart

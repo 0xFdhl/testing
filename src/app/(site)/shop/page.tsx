@@ -29,7 +29,7 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
   return (
     <main id="main-content" className="min-h-screen bg-white pb-20 md:pb-0">
       <Navbar variant="transparent" layout="centered" />
-      <div className="pt-[var(--navbar-height)] md:pt-[var(--navbar-height-md)]">
+      <div className="pt-[var(--site-header-height)] md:pt-[var(--site-header-height-md)]">
         <ShopBanner />
         <ProductGrid
           key={`${initialCategory}-${initialSearchQuery}`}

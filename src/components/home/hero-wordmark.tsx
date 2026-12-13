@@ -38,8 +38,8 @@ export function HeroWordmark() {
       const height = window.innerHeight;
       setHeroHeight(height);
       const navbar = document.querySelector("header");
-      const navbarBottom = navbar?.getBoundingClientRect().height ?? 60;
-      setTitleEndY(-(height / 2 - navbarBottom - 32));
+      const headerBottom = navbar?.getBoundingClientRect().bottom ?? 60;
+      setTitleEndY(-(height / 2 - headerBottom - 32));
       const title = titleRef.current;
       if (!title) return;
       const fontSize = Number.parseFloat(window.getComputedStyle(title).fontSize);
@@ -55,7 +55,7 @@ export function HeroWordmark() {
     <div className="pointer-events-none fixed inset-0 z-[60] flex items-center justify-center">
       <motion.h1
         ref={titleRef}
-        className="block select-none whitespace-nowrap font-sans text-[clamp(3rem,14vw,12rem)] font-medium leading-[0.88] tracking-[-0.08em]"
+        className="block select-none whitespace-nowrap font-sans text-[calc(clamp(3rem,14vw,12rem)_+_8px)] font-medium leading-[0.88] tracking-[-0.08em]"
         style={{
           y: prefersReducedMotion ? 0 : titleY,
           scale: prefersReducedMotion ? 1 : titleScale,

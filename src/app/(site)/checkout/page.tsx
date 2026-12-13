@@ -67,7 +67,7 @@ export default async function CheckoutPage({ searchParams }: Props) {
     return (
       <main id="main-content" className="min-h-screen bg-white">
         <Navbar variant="solid" layout="shop" />
-        <div className="mx-auto max-w-xl px-5 pt-28 pb-20 md:px-10 md:pt-32 lg:max-w-2xl">
+        <div className="mx-auto max-w-xl px-4 pt-[calc(var(--site-header-height)+1.5rem)] pb-16 sm:px-6 sm:pb-20 md:px-10 md:pt-[calc(var(--site-header-height-md)+2rem)] lg:max-w-2xl">
           <p className="text-[11px] font-semibold tracking-[0.25em] text-black/45 uppercase">
             Checkout
           </p>
@@ -86,7 +86,7 @@ export default async function CheckoutPage({ searchParams }: Props) {
     return (
       <main id="main-content" className="min-h-screen bg-white">
         <Navbar variant="solid" layout="shop" />
-        <div className="mx-auto max-w-xl px-5 pt-28 pb-20 md:px-10 md:pt-32 lg:max-w-2xl">
+        <div className="mx-auto max-w-xl px-4 pt-[calc(var(--site-header-height)+1.5rem)] pb-16 sm:px-6 sm:pb-20 md:px-10 md:pt-[calc(var(--site-header-height-md)+2rem)] lg:max-w-2xl">
           <p className="text-[11px] font-semibold tracking-[0.25em] text-black/45 uppercase">
             Checkout
           </p>
@@ -121,7 +121,7 @@ export default async function CheckoutPage({ searchParams }: Props) {
   return (
     <main id="main-content" className="min-h-screen bg-white">
       <Navbar variant="solid" layout="shop" />
-      <div className="mx-auto max-w-xl px-5 pt-28 pb-20 md:px-10 md:pt-32 lg:max-w-2xl">
+      <div className="mx-auto max-w-xl px-4 pt-[calc(var(--site-header-height)+1.5rem)] pb-16 sm:px-6 sm:pb-20 md:px-10 md:pt-[calc(var(--site-header-height-md)+2rem)] lg:max-w-2xl">
         <p className="text-[11px] font-semibold tracking-[0.25em] text-black/45 uppercase">
           Checkout
         </p>

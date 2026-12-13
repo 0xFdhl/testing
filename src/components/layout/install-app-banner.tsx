@@ -34,7 +34,9 @@ export function InstallAppBanner({
 
   useEffect(() => {
     if (isStandalone()) return;
-    if (isIos()) setShowIos(true);
+    const frame = requestAnimationFrame(() => {
+      if (isIos()) setShowIos(true);
+    });
 
     function handlePrompt(event: Event) {
       event.preventDefault();
@@ -42,7 +44,10 @@ export function InstallAppBanner({
     }
 
     window.addEventListener("beforeinstallprompt", handlePrompt);
-    return () => window.removeEventListener("beforeinstallprompt", handlePrompt);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("beforeinstallprompt", handlePrompt);
+    };
   }, []);
 
   const visible = !dismissed && !isStandalone() && (promptEvent !== null || (isIos() && showIos));

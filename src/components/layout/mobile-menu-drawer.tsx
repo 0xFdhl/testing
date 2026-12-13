@@ -41,7 +41,7 @@ export function MobileMenuDrawer({
             exit={{ x: "-100%" }}
             transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
             className={cn(
-              "fixed inset-y-0 left-0 z-[70] flex w-[min(80vw,320px)] flex-col px-6 pb-8 pt-[calc(var(--navbar-height)+1.5rem)] sm:w-[min(60vw,320px)] md:w-[min(45vw,380px)]",
+              "fixed inset-y-0 left-0 z-[70] flex w-[min(80vw,320px)] flex-col px-6 pb-8 pt-[calc(var(--site-header-height)+1.5rem)] sm:w-[min(60vw,320px)] md:w-[min(45vw,380px)]",
               isDark ? "bg-[#0A0A0A] text-white" : "bg-[#f5f3ef] text-black",
             )}
           >
