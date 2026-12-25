@@ -1,6 +1,6 @@
 "use server";
 
-import { cartCheckoutSchema, checkoutSchema } from "@/schemas/checkout";
+import { cartCheckoutSchema, checkoutSchema, toShippingAddress } from "@/schemas/checkout";
 import { getOrderByExternalId, type Order } from "@/lib/orders";
 import { auth } from "@/lib/next-auth";
 import { checkoutForUser, type CheckoutResult } from "@/lib/payments/checkout";
@@ -15,8 +15,17 @@ export async function createCheckoutOrder(_prev: CheckoutActionState, formData: 
   const parsed = checkoutSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { ok: false, fieldErrors: parsed.error.flatten().fieldErrors };
   const data = parsed.data;
-  return checkoutForUser(session.user.id, [{ productSlug: data.productSlug, size: data.size, quantity: data.quantity }], data,
-    `/checkout?slug=${encodeURIComponent(data.productSlug)}&size=${encodeURIComponent(data.size)}&failed=1`);
+  return checkoutForUser(
+    session.user.id,
+    [{ productSlug: data.productSlug, size: data.size, quantity: data.quantity }],
+    {
+      customerName: data.customerName,
+      customerEmail: data.customerEmail,
+      customerPhone: data.customerPhone,
+      shippingAddress: toShippingAddress(data),
+    },
+    `/checkout?slug=${encodeURIComponent(data.productSlug)}&size=${encodeURIComponent(data.size)}&failed=1`,
+  );
 }
 
 export async function createCartCheckoutOrder(_prev: CheckoutActionState, formData: FormData): Promise<CheckoutActionState> {
@@ -26,7 +35,17 @@ export async function createCartCheckoutOrder(_prev: CheckoutActionState, formDa
   try { items = JSON.parse(String(formData.get("items") ?? "[]")); } catch { return { ok: false, error: "Data cart tidak valid." }; }
   const parsed = cartCheckoutSchema.safeParse({ ...Object.fromEntries(formData), items });
   if (!parsed.success) return { ok: false, fieldErrors: parsed.error.flatten().fieldErrors, error: parsed.error.flatten().formErrors[0] };
-  return checkoutForUser(session.user.id, parsed.data.items, parsed.data, "/checkout?from=cart&failed=1");
+  return checkoutForUser(
+    session.user.id,
+    parsed.data.items,
+    {
+      customerName: parsed.data.customerName,
+      customerEmail: parsed.data.customerEmail,
+      customerPhone: parsed.data.customerPhone,
+      shippingAddress: toShippingAddress(parsed.data),
+    },
+    "/checkout?from=cart&failed=1",
+  );
 }
 
 // A browser cancel/failure redirect is not proof that the invoice is unpayable.

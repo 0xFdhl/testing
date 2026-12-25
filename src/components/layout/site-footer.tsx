@@ -1,4 +1,6 @@
 const informationLinks = [
+  { label: "Shipping policy", href: "/shipping-policy" },
+  { label: "Returns policy", href: "/returns-policy" },
   { label: "Terms of service", href: "/terms-of-service" },
   { label: "Privacy policy", href: "/privacy-policy" },
 ];

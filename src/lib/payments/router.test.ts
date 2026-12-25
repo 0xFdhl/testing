@@ -1,12 +1,15 @@
 import { describe, it, expect } from "vitest";
-import { resolveGateway } from "./router";
+import { resolveGatewayForCountry } from "./router";
 
-describe("resolveGateway", () => {
-  it("returns xendit for id region", () => {
-    expect(resolveGateway("id")).toBe("xendit");
+describe("resolveGatewayForCountry", () => {
+  it("returns xendit for Indonesia", () => {
+    expect(resolveGatewayForCountry("ID")).toBe("xendit");
+    expect(resolveGatewayForCountry("id")).toBe("xendit");
   });
 
-  it("returns stripe for intrl region", () => {
-    expect(resolveGateway("intrl")).toBe("stripe");
+  it("returns stripe for every other country", () => {
+    expect(resolveGatewayForCountry("SG")).toBe("stripe");
+    expect(resolveGatewayForCountry("US")).toBe("stripe");
+    expect(resolveGatewayForCountry("GB")).toBe("stripe");
   });
 });

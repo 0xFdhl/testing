@@ -91,9 +91,16 @@ model Order {
   status           OrderStatus     @default(PENDING)
   lineItems        Json
   amount           Int
+  shippingCost     Int               @default(0)
   customerName     String
   customerEmail    String
   customerPhone    String
+  fulfillmentStatus FulfillmentStatus @default(UNFULFILLED)
+  shippingAddress  Json?
+  shippingCourier  String?
+  trackingNumber   String?
+  shippedAt        DateTime?
+  deliveredAt      DateTime?
   createdAt        DateTime        @default(now())
   paidAt           DateTime?
   expiredAt        DateTime?
@@ -102,6 +109,7 @@ model Order {
 
   @@index([userId])
   @@index([status])
+  @@index([fulfillmentStatus])
   @@index([createdAt])
   @@index([xenditInvoiceId])
   @@index([provider])
@@ -216,6 +224,13 @@ enum OrderStatus {
   PAID
   EXPIRED
   CANCELLED
+}
+
+enum FulfillmentStatus {
+  UNFULFILLED
+  PROCESSING
+  SHIPPED
+  DELIVERED
 }
 
 enum AdminRole {

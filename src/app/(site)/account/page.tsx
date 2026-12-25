@@ -1,9 +1,14 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { auth } from "@/lib/next-auth";
-import { getOrdersByUserId } from "@/lib/orders";
+import {
+  getOrdersByUserId,
+  getPaidOrderTotalByUserId,
+} from "@/lib/orders";
 import { Navbar } from "@/components/layout/navbar";
+import { ShipmentBadge } from "@/components/account/shipment-section";
 import { formatIdr, formatDate } from "@/lib/format-admin";
+import { formatOrderAmount } from "@/lib/format-order";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -26,19 +31,39 @@ const statusLabels: Record<string, string> = {
 
 const ORDERS_PER_PAGE = 10;
 
-export default async function AccountPage() {
+type AccountPageProps = {
+  searchParams: Promise<{ page?: string }>;
+};
+
+export default async function AccountPage({ searchParams }: AccountPageProps) {
   const session = await auth();
 
   if (!session?.user?.id) {
     redirect("/login");
   }
 
-  const { orders, total } = await getOrdersByUserId(session.user.id, ORDERS_PER_PAGE, 0);
+  const params = await searchParams;
+  const requestedPage = Number(params.page);
+  let page =
+    Number.isInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
 
-  const totalOrders = total;
-  const totalSpent = orders
-    .filter((o) => o.status === "PAID")
-    .reduce((sum, o) => sum + o.amount, 0);
+  let result = await getOrdersByUserId(
+    session.user.id,
+    ORDERS_PER_PAGE,
+    (page - 1) * ORDERS_PER_PAGE,
+  );
+  const totalOrders = result.total;
+  const totalPages = Math.max(1, Math.ceil(totalOrders / ORDERS_PER_PAGE));
+  if (page > totalPages) {
+    page = totalPages;
+    result = await getOrdersByUserId(
+      session.user.id,
+      ORDERS_PER_PAGE,
+      (page - 1) * ORDERS_PER_PAGE,
+    );
+  }
+  const { orders } = result;
+  const totalSpent = await getPaidOrderTotalByUserId(session.user.id);
   const lastOrder = orders[0] ?? null;
 
   return (
@@ -103,9 +128,10 @@ export default async function AccountPage() {
           ) : (
             <div className="mt-6 space-y-3">
               {orders.map((order) => (
-                <div
+                <Link
                   key={order.externalId}
-                  className="flex flex-col gap-3 rounded-lg border border-zinc-200 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5"
+                  href={`/account/orders/${encodeURIComponent(order.externalId)}`}
+                  className="flex flex-col gap-3 rounded-lg border border-zinc-200 px-4 py-4 transition-colors hover:border-black sm:flex-row sm:items-center sm:justify-between sm:px-5"
                 >
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium text-black">
@@ -119,23 +145,57 @@ export default async function AccountPage() {
                   </div>
                   <div className="flex w-full items-center justify-between gap-3 sm:ml-4 sm:w-auto sm:gap-4">
                     <span className="whitespace-nowrap text-sm font-semibold text-black">
-                      {formatIdr(order.amount)}
+                      {formatOrderAmount(order)}
                     </span>
-                    <span
-                      className={`inline-flex shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider ${statusStyles[order.status] ?? "bg-zinc-100 text-zinc-500"}`}
-                    >
-                      {statusLabels[order.status] ?? order.status}
-                    </span>
+                    <div className="flex flex-wrap items-center justify-end gap-1.5">
+                      {order.status === "PAID" && (
+                        <ShipmentBadge status={order.fulfillmentStatus} />
+                      )}
+                      <span
+                        className={`inline-flex shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider ${statusStyles[order.status] ?? "bg-zinc-100 text-zinc-500"}`}
+                      >
+                        {statusLabels[order.status] ?? order.status}
+                      </span>
+                    </div>
                   </div>
-                </div>
+                </Link>
               ))}
             </div>
           )}
 
-          {total > ORDERS_PER_PAGE && (
-            <p className="mt-4 text-center text-sm text-zinc-500">
-              Showing {ORDERS_PER_PAGE} of {total} orders
-            </p>
+          {totalPages > 1 && (
+            <nav
+              aria-label="Navigasi halaman pesanan"
+              className="mt-6 flex items-center justify-between gap-4 text-sm"
+            >
+              {page > 1 ? (
+                <Link
+                  href={`/account?page=${page - 1}`}
+                  className="inline-flex h-9 items-center rounded-md border border-zinc-300 px-4 text-black transition-colors hover:border-black"
+                >
+                  Sebelumnya
+                </Link>
+              ) : (
+                <span className="inline-flex h-9 items-center rounded-md border border-zinc-200 px-4 text-zinc-300">
+                  Sebelumnya
+                </span>
+              )}
+              <span className="text-xs text-zinc-500">
+                Halaman {page} dari {totalPages} ({totalOrders} pesanan)
+              </span>
+              {page < totalPages ? (
+                <Link
+                  href={`/account?page=${page + 1}`}
+                  className="inline-flex h-9 items-center rounded-md border border-zinc-300 px-4 text-black transition-colors hover:border-black"
+                >
+                  Berikutnya
+                </Link>
+              ) : (
+                <span className="inline-flex h-9 items-center rounded-md border border-zinc-200 px-4 text-zinc-300">
+                  Berikutnya
+                </span>
+              )}
+            </nav>
           )}
         </div>
       </div>

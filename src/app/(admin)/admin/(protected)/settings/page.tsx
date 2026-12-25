@@ -6,18 +6,21 @@ import {
 } from "@/lib/admin-actions";
 import { getSession } from "@/lib/auth";
 import { maskSecret } from "@/lib/format-admin";
+import { getShippingCosts } from "@/lib/settings";
 import {
   getXenditSecretKey,
   getXenditWebhookToken,
 } from "@/lib/xendit/config";
 
 export default async function AdminSettingsPage() {
-  const [xenditMode, appUrl, adminsCanEditPhotos, session] = await Promise.all([
-    getEffectiveXenditMode(),
-    getEffectiveAppUrl(),
-    getAdminsCanEditPhotos(),
-    getSession(),
-  ]);
+  const [xenditMode, appUrl, adminsCanEditPhotos, session, shippingCosts] =
+    await Promise.all([
+      getEffectiveXenditMode(),
+      getEffectiveAppUrl(),
+      getAdminsCanEditPhotos(),
+      getSession(),
+      getShippingCosts(),
+    ]);
 
   const canManagePhotoToggle = session?.role === "SUPERADMIN";
 
@@ -51,6 +54,8 @@ export default async function AdminSettingsPage() {
       securityHeaders={securityHeaders}
       adminsCanEditPhotos={adminsCanEditPhotos}
       canManagePhotoToggle={canManagePhotoToggle}
+      shippingCostId={shippingCosts.domestic}
+      shippingCostIntl={shippingCosts.international}
     />
   );
 }

@@ -7,6 +7,8 @@ import { CartCheckoutForm } from "@/components/checkout/cart-checkout-form";
 import { CheckoutForm } from "@/components/checkout/checkout-form";
 import { Navbar } from "@/components/layout/navbar";
 import { getProductBySlug } from "@/lib/products/db";
+import { getRate } from "@/lib/payments/currency";
+import { getShippingCosts } from "@/lib/settings";
 import {
   displaySizes,
   isSizeAvailable,
@@ -63,6 +65,11 @@ export default async function CheckoutPage({ searchParams }: Props) {
     await markOrderCancelledIfPending(orderId, session.user.id);
   }
 
+  const [shippingCosts, usdRate] = await Promise.all([
+    getShippingCosts(),
+    Promise.resolve(getRate()),
+  ]);
+
   if (from === "cart") {
     return (
       <main id="main-content" className="min-h-screen bg-white">
@@ -75,7 +82,11 @@ export default async function CheckoutPage({ searchParams }: Props) {
             selesaikan order lo
           </h1>
           <div className="mt-10">
-            <CartCheckoutForm showPaymentFailed={showPaymentFailed} />
+            <CartCheckoutForm
+              showPaymentFailed={showPaymentFailed}
+              shippingCosts={shippingCosts}
+              usdRate={usdRate}
+            />
           </div>
         </div>
       </main>
@@ -135,6 +146,8 @@ export default async function CheckoutPage({ searchParams }: Props) {
             initialSize={defaultSize}
             initialQuantity={defaultQty}
             showPaymentFailed={showPaymentFailed}
+            shippingCosts={shippingCosts}
+            usdRate={usdRate}
           />
         </div>
       </div>

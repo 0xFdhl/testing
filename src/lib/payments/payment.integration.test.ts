@@ -25,7 +25,20 @@ const schema = `payment_test_${randomUUID().replaceAll("-", "")}`;
 let control: Client;
 let created = false;
 const fetchMock = vi.fn();
-const customer = { customerName: "Integration Test", customerEmail: "payment-test@example.invalid", customerPhone: "+628123456789" };
+const customer = {
+  customerName: "Integration Test",
+  customerEmail: "payment-test@example.invalid",
+  customerPhone: "+628123456789",
+  shippingAddress: {
+    recipientName: "Integration Test",
+    phone: "+628123456789",
+    street: "Jl. Test No. 1",
+    city: "Jakarta",
+    state: "DKI Jakarta",
+    postalCode: "10110",
+    country: "ID",
+  },
+};
 const items = [{ productSlug: "integration-shirt", size: "M" as const, quantity: 2 }];
 const invoice = { id: "inv-test", external_id: "ORD-test", amount: 200000, currency: "IDR", status: "PAID" };
 
@@ -79,7 +92,11 @@ describe.skipIf(!connectionString)("payment integration: isolated PostgreSQL + m
     vi.stubEnv("NEXT_PUBLIC_APP_URL", "http://localhost:3000"); vi.stubGlobal("fetch", fetchMock);
     fetchMock.mockReset();
     fetchMock.mockImplementation(async () => { throw new Error("Unexpected external request in integration test"); });
-    await state.db.webhookEvent.deleteMany(); await state.db.order.deleteMany(); await state.db.product.deleteMany(); await state.db.user.deleteMany(); await state.db.authThrottle.deleteMany(); await state.db.adminUser.deleteMany();
+    await state.db.webhookEvent.deleteMany(); await state.db.order.deleteMany(); await state.db.product.deleteMany(); await state.db.user.deleteMany(); await state.db.authThrottle.deleteMany(); await state.db.adminUser.deleteMany(); await state.db.appSetting.deleteMany();
+    await state.db.appSetting.createMany({ data: [
+      { key: "shipping_cost_id", value: "0", updatedBy: "test" },
+      { key: "shipping_cost_intl", value: "0", updatedBy: "test" },
+    ] });
     await state.db.user.create({ data: { id: "test-user", region: "id" } });
     await state.db.product.create({ data: { slug: "integration-shirt", name: "Shirt", price: 100000, category: "top", sizes: ["M"], stock: { M: 8 }, images: [], sizingInfo: [], shippingInfo: [], returnsInfo: [] } });
     state.auth.mockResolvedValue({ user: { id: "test-user" } });
@@ -154,19 +171,27 @@ describe.skipIf(!connectionString)("payment integration: isolated PostgreSQL + m
   });
 
   it("deduplicates concurrent checkouts in PostgreSQL and converts Stripe units", async () => {
-    await state.db.user.update({ where: { id: "test-user" }, data: { region: "intrl" } });
+    const stripeCustomer = {
+      ...customer,
+      shippingAddress: {
+        ...customer.shippingAddress,
+        phone: "+6591234567",
+        country: "SG",
+        state: "Central Region",
+      },
+    };
     fetchMock.mockImplementation(async (_url, init) => {
       const params = new URLSearchParams(init.body);
       expect(params.get("line_items[0][price_data][unit_amount]")).toBe("640");
       return new Response(JSON.stringify({ id: "cs-test", metadata: { externalId: params.get("metadata[externalId]") }, amount_total: 1280, currency: "usd", livemode: false, url: "https://checkout.stripe.com/test", status: "open", payment_status: "unpaid" }));
     });
-    const results = await Promise.all([checkoutForUser("test-user", items, customer, "/checkout?failed=1"), checkoutForUser("test-user", items, customer, "/checkout?failed=1")]);
+    const results = await Promise.all([checkoutForUser("test-user", items, stripeCustomer, "/checkout?failed=1"), checkoutForUser("test-user", items, stripeCustomer, "/checkout?failed=1")]);
     expect(results.some((r) => r.ok)).toBe(true);
     expect(await state.db.order.count()).toBe(1); expect(fetchMock).toHaveBeenCalledTimes(1);
     const order = await state.db.order.findFirstOrThrow();
-    expect(order.paymentAmount).toBe(1280); expect(order.amount).toBe(200000);
+    expect(order.paymentAmount).toBe(1280); expect(order.amount).toBe(200000); expect(order.provider).toBe("stripe"); expect(order.currency).toBe("USD");
     expect((await state.db.product.findFirstOrThrow()).stock).toEqual({ M: 6 });
-    expect((await checkoutForUser("test-user", items, customer, "/checkout?failed=1")).redirectUrl).toBe(order.invoiceUrl);
+    expect((await checkoutForUser("test-user", items, stripeCustomer, "/checkout?failed=1")).redirectUrl).toBe(order.invoiceUrl);
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 

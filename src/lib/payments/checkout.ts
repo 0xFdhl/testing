@@ -1,17 +1,31 @@
 import "server-only";
 import { createHash, randomUUID } from "node:crypto";
 import { prisma } from "@/lib/prisma";
-import type { OrderLineItem } from "@/lib/orders";
+import type { OrderLineItem, ShippingAddress } from "@/lib/orders";
 import { emitOrderNotification } from "@/lib/notifications/emit";
 import { logger } from "@/lib/logger";
+import {
+  SHIPPING_COST_ID_KEY,
+  SHIPPING_COST_INTL_KEY,
+  getShippingCostForCountry,
+  getShippingZoneLabel,
+  shippingCostsFromRows,
+} from "@/lib/shipping-cost";
 import { isStripeTestMode } from "@/lib/stripe";
 import { isXenditTestMode } from "@/lib/xendit";
 import { createCheckout, calculateAmountMinor, resolveCurrency } from "./index";
-import { resolveGateway } from "./router";
+import { resolveGatewayForCountry } from "./router";
 
-type Customer = { customerName: string; customerEmail: string; customerPhone: string };
+type Customer = {
+  customerName: string;
+  customerEmail: string;
+  customerPhone: string;
+  shippingAddress: ShippingAddress;
+};
 type Item = { productSlug: string; size: OrderLineItem["size"]; quantity: number };
 export type CheckoutResult = { ok: boolean; redirectUrl?: string; error?: string; fieldErrors?: Record<string, string[]> };
+
+class CheckoutConfigError extends Error {}
 
 export function getAppUrl() {
   const configured = process.env.NEXT_PUBLIC_APP_URL;
@@ -26,12 +40,40 @@ function pendingResult(order: { invoiceUrl: string | null }): CheckoutResult {
 }
 
 export async function checkoutForUser(userId: string, items: Item[], input: Customer, cancelPath: string): Promise<CheckoutResult> {
-  const customer: Customer = { customerName: input.customerName, customerEmail: input.customerEmail, customerPhone: input.customerPhone };
-  const user = await prisma.user.findUnique({ where: { id: userId }, select: { region: true } });
+  const customer: Customer = {
+    customerName: input.customerName,
+    customerEmail: input.customerEmail,
+    customerPhone: input.customerPhone,
+    shippingAddress: input.shippingAddress,
+  };
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { id: true } });
   if (!user) return { ok: false, error: "Silakan login kembali." };
-  const provider = resolveGateway(user.region);
+  const provider = resolveGatewayForCountry(customer.shippingAddress.country);
   const currency = resolveCurrency(provider);
-  const paymentLive = provider === "stripe" ? !isStripeTestMode() : !isXenditTestMode();
+  let paymentLive: boolean;
+  try {
+    paymentLive = provider === "stripe" ? !isStripeTestMode() : !isXenditTestMode();
+  } catch (error) {
+    logger.error("checkout gateway not configured", {
+      provider,
+      err: String(error),
+    });
+    return {
+      ok: false,
+      error:
+        provider === "stripe"
+          ? "Pembayaran internasional belum tersedia: konfigurasi Stripe belum diatur. Hubungi admin."
+          : "Pembayaran belum tersedia: konfigurasi Xendit belum diatur. Hubungi admin.",
+    };
+  }
+  const settingRows = await prisma.appSetting.findMany({
+    where: { key: { in: [SHIPPING_COST_ID_KEY, SHIPPING_COST_INTL_KEY] } },
+    select: { key: true, value: true },
+  });
+  const shippingCost = getShippingCostForCountry(
+    shippingCostsFromRows(settingRows),
+    customer.shippingAddress.country,
+  );
   const grouped = new Map<string, Item>();
   for (const item of items) {
     const key = JSON.stringify([item.productSlug, item.size]);
@@ -46,6 +88,9 @@ export async function checkoutForUser(userId: string, items: Item[], input: Cust
     const order = await prisma.$transaction(async (tx) => {
       const existing = await tx.order.findUnique({ where: { checkoutKey } });
       if (existing) return existing;
+      if (shippingCost === null) {
+        throw new CheckoutConfigError("Ongkir belum diatur. Hubungi admin sebelum melanjutkan checkout.");
+      }
       if (await tx.order.count({ where: { userId, createdAt: { gte: new Date(Date.now() - 60_000) } } }) >= 5) {
         throw new Error("Checkout rate limit");
       }
@@ -62,23 +107,83 @@ export async function checkoutForUser(userId: string, items: Item[], input: Cust
         stock[item.size] -= item.quantity;
         const changed = await tx.product.updateMany({ where: { id: product.id, updatedAt: product.updatedAt }, data: { stock } });
         if (changed.count !== 1) throw new Error("Stock changed; retry checkout");
-        lineItems.push({ ...item, productName: product.name, unitPrice: product.price });
+        const unitPriceMinor = calculateAmountMinor(provider, product.price);
+        if (!Number.isSafeInteger(unitPriceMinor) || unitPriceMinor <= 0) throw new Error("Invalid unit price");
+        lineItems.push({
+          ...item,
+          productName: product.name,
+          unitPrice: product.price,
+          unitPriceMinor,
+        });
       }
-      const amount = lineItems.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
-      // Round each unit exactly once, then sum the same units Stripe receives.
-      const paymentAmount = lineItems.reduce((sum, item) => sum + calculateAmountMinor(provider, item.unitPrice) * item.quantity, 0);
+      // Round each unit exactly once, then sum the same units the gateway receives.
+      const subtotal = lineItems.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
+      const amount = subtotal + shippingCost;
+      const itemsPaymentMinor = lineItems.reduce(
+        (sum, item) => sum + (item.unitPriceMinor ?? 0) * item.quantity,
+        0,
+      );
+      const shippingPaymentMinor =
+        shippingCost > 0 ? calculateAmountMinor(provider, shippingCost) : 0;
+      if (shippingCost > 0 && shippingPaymentMinor <= 0) {
+        throw new Error("Invalid shipping amount");
+      }
+      const paymentAmount = itemsPaymentMinor + shippingPaymentMinor;
       if ([amount, paymentAmount].some((n) => !Number.isSafeInteger(n) || n <= 0 || n > 2147483647)) throw new Error("Invalid payment amount");
-      if (lineItems.some((item) => calculateAmountMinor(provider, item.unitPrice) <= 0)) throw new Error("Invalid unit price");
-      return tx.order.create({ data: { externalId, userId, checkoutKey, lineItems: lineItems as object, amount, paymentAmount, paymentLive, provider, currency, ...customer, status: "PENDING" } });
+      return tx.order.create({
+        data: {
+          externalId,
+          userId,
+          checkoutKey,
+          lineItems: lineItems as object,
+          amount,
+          shippingCost,
+          paymentAmount,
+          paymentLive,
+          provider,
+          currency,
+          customerName: customer.customerName,
+          customerEmail: customer.customerEmail,
+          customerPhone: customer.customerPhone,
+          shippingAddress: customer.shippingAddress as object,
+          status: "PENDING",
+        },
+      });
     }, { isolationLevel: "Serializable" });
     if (order.externalId !== externalId) return pendingResult(order);
     reserved = true;
-    const lineItems = order.lineItems as OrderLineItem[];
+    const storedItems = order.lineItems as OrderLineItem[];
+    const gatewayItems = storedItems.map((item) => ({
+      name: `${item.productName} — ${item.size}`,
+      quantity: item.quantity,
+      unitPriceMinor:
+        item.unitPriceMinor ?? calculateAmountMinor(provider, item.unitPrice),
+    }));
+    const itemsMinorTotal = gatewayItems.reduce(
+      (sum, item) => sum + item.unitPriceMinor * item.quantity,
+      0,
+    );
+    const shippingMinor = order.paymentAmount! - itemsMinorTotal;
+    if (!Number.isSafeInteger(shippingMinor) || shippingMinor < 0) {
+      throw new Error("Invalid shipping amount");
+    }
+    if (shippingMinor > 0) {
+      gatewayItems.push({
+        name: `Ongkir — ${getShippingZoneLabel(customer.shippingAddress.country)}`,
+        quantity: 1,
+        unitPriceMinor: shippingMinor,
+      });
+    }
     const appUrl = getAppUrl();
     const session = await createCheckout(provider, {
-      externalId, amountMinor: order.paymentAmount!, currency, ...customer,
+      externalId,
+      amountMinor: order.paymentAmount!,
+      currency,
+      customerName: customer.customerName,
+      customerEmail: customer.customerEmail,
+      customerPhone: customer.customerPhone,
       description: `Order ${externalId}`,
-      items: lineItems.map((item) => ({ name: `${item.productName} — ${item.size}`, quantity: item.quantity, unitPriceMinor: calculateAmountMinor(provider, item.unitPrice) })),
+      items: gatewayItems,
       successUrl: `${appUrl}/checkout/success?order=${encodeURIComponent(externalId)}`,
       cancelUrl: `${appUrl}${cancelPath}&order=${encodeURIComponent(externalId)}`,
     });
@@ -91,6 +196,7 @@ export async function checkoutForUser(userId: string, items: Item[], input: Cust
     logger.error("checkout failed", { externalId, provider, reserved, err: String(error) });
     const existing = await prisma.order.findUnique({ where: { checkoutKey } });
     if (existing) return pendingResult(existing);
+    if (error instanceof CheckoutConfigError) return { ok: false, error: error.message };
     // Never release stock/cancel after a network timeout: the gateway may have
     // accepted the request. A pending reservation must be reconciled first.
     return { ok: false, error: "Checkout belum berhasil. Periksa stok dan pesanan, lalu coba kembali." };

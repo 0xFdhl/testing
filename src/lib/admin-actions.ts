@@ -26,8 +26,14 @@ import {
   productFormSchema,
   settingsSchema,
   updateOrderStatusSchema,
+  updateShipmentSchema,
   displaySizes,
 } from "@/schemas/admin";
+import { updateOrderShipment } from "@/lib/orders";
+import {
+  SHIPPING_COST_ID_KEY,
+  SHIPPING_COST_INTL_KEY,
+} from "@/lib/shipping-cost";
 
 export type ActionResult = {
   success: boolean;
@@ -278,6 +284,48 @@ export async function updateOrderStatusAction(
   }
 }
 
+export async function updateShipmentAction(
+  _prev: ActionResult | undefined,
+  formData: FormData,
+): Promise<ActionResult> {
+  const session = await requireAdmin();
+  const parsed = updateShipmentSchema.safeParse({
+    externalId: formData.get("externalId"),
+    fulfillmentStatus: formData.get("fulfillmentStatus"),
+    shippingCourier: formData.get("shippingCourier") ?? "",
+    trackingNumber: formData.get("trackingNumber") ?? "",
+  });
+
+  if (!parsed.success) {
+    return {
+      success: false,
+      error: parsed.error.issues[0]?.message ?? "Invalid shipment input",
+    };
+  }
+
+  const { externalId, fulfillmentStatus, shippingCourier, trackingNumber } = parsed.data;
+
+  try {
+    const result = await updateOrderShipment(externalId, {
+      fulfillmentStatus,
+      shippingCourier,
+      trackingNumber,
+    });
+    if (!result.ok) return { success: false, error: result.error };
+
+    await logAudit(session, "UPDATE_SHIPMENT", "Order", externalId, {
+      fulfillmentStatus,
+      shippingCourier: result.order.shippingCourier ?? null,
+      trackingNumber: result.order.trackingNumber ?? null,
+    });
+    revalidatePath("/admin/orders");
+    revalidatePath(`/admin/orders/${externalId}`);
+    return { success: true };
+  } catch {
+    return { success: false, error: "Failed to update shipment" };
+  }
+}
+
 export async function retryWebhookAction(eventId: string): Promise<ActionResult> {
   const session = await requireAdmin();
 
@@ -318,13 +366,21 @@ export async function updateSettingsAction(
     appUrl: formData.get("appUrl"),
     adminsCanEditPhotos:
       formData.get("adminsCanEditPhotos") === "on" ? "on" : "off",
+    shippingCostId: String(formData.get("shippingCostId") ?? ""),
+    shippingCostIntl: String(formData.get("shippingCostIntl") ?? ""),
   });
 
   if (!parsed.success) {
     return { success: false, error: parsed.error.issues[0]?.message ?? "Invalid input" };
   }
 
-  const { xenditMode, appUrl, adminsCanEditPhotos } = parsed.data;
+  const {
+    xenditMode,
+    appUrl,
+    adminsCanEditPhotos,
+    shippingCostId,
+    shippingCostIntl,
+  } = parsed.data;
   if (xenditMode !== getXenditMode()) return { success: false, error: "Payment mode is deployment configuration; it cannot be changed from the dashboard." };
 
   await prisma.appSetting.upsert({
@@ -354,14 +410,43 @@ export async function updateSettingsAction(
     });
   }
 
+  await saveOptionalSetting(
+    SHIPPING_COST_ID_KEY,
+    shippingCostId,
+    session.email,
+  );
+  await saveOptionalSetting(
+    SHIPPING_COST_INTL_KEY,
+    shippingCostIntl,
+    session.email,
+  );
 
   await logAudit(session, "UPDATE", "Settings", undefined, {
     xenditMode,
     appUrl,
     adminsCanEditPhotos,
+    shippingCostId,
+    shippingCostIntl,
   });
   revalidatePath("/admin/settings");
+  revalidatePath("/checkout");
   return { success: true };
+}
+
+async function saveOptionalSetting(
+  key: string,
+  value: number | null,
+  updatedBy: string,
+): Promise<void> {
+  if (value === null) {
+    await prisma.appSetting.deleteMany({ where: { key } });
+    return;
+  }
+  await prisma.appSetting.upsert({
+    where: { key },
+    create: { key, value: String(value), updatedBy },
+    update: { value: String(value), updatedBy },
+  });
 }
 
 function parseProductFormData(formData: FormData) {

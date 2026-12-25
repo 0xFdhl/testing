@@ -20,6 +20,7 @@ import {
   EmptyState,
 } from "@/components/admin/data-table";
 import { formatDate, formatIdr } from "@/lib/format-admin";
+import { formatOrderAmount } from "@/lib/format-order";
 import {
   buildMonthlyCommerceTrend,
   buildMonthlyProductSales,
@@ -224,7 +225,7 @@ export default async function AdminDashboardPage() {
                     </Link>
                   </DataTableCell>
                   <DataTableCell>{order.customerName}</DataTableCell>
-                  <DataTableCell>{formatIdr(order.amount)}</DataTableCell>
+                  <DataTableCell>{formatOrderAmount(order)}</DataTableCell>
                   <DataTableCell>
                     <StatusBadge status={order.status} />
                   </DataTableCell>

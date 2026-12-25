@@ -4,6 +4,7 @@ import {
   productFormSchema,
   orderStatusSchema,
   updateOrderStatusSchema,
+  updateShipmentSchema,
   settingsSchema,
 } from "@/schemas/admin";
 
@@ -138,42 +139,132 @@ describe("updateOrderStatusSchema", () => {
 });
 
 describe("settingsSchema", () => {
+  const base = {
+    xenditMode: "test",
+    appUrl: "https://example.com",
+    adminsCanEditPhotos: "on",
+    shippingCostId: "15000",
+    shippingCostIntl: "250000",
+  };
+
   it("accepts valid settings", () => {
-    expect(
-      settingsSchema.safeParse({
-        xenditMode: "test",
-        appUrl: "https://example.com",
-        adminsCanEditPhotos: "on",
-      }).success,
-    ).toBe(true);
+    const parsed = settingsSchema.safeParse(base);
+    expect(parsed.success).toBe(true);
+    if (parsed.success) {
+      expect(parsed.data.shippingCostId).toBe(15000);
+      expect(parsed.data.shippingCostIntl).toBe(250000);
+    }
+  });
+
+  it("treats blank shipping cost as unconfigured", () => {
+    const parsed = settingsSchema.safeParse({
+      ...base,
+      shippingCostId: "",
+      shippingCostIntl: "  ",
+    });
+    expect(parsed.success).toBe(true);
+    if (parsed.success) {
+      expect(parsed.data.shippingCostId).toBeNull();
+      expect(parsed.data.shippingCostIntl).toBeNull();
+    }
+  });
+
+  it("accepts zero shipping cost as free shipping", () => {
+    const parsed = settingsSchema.safeParse({
+      ...base,
+      shippingCostId: "0",
+      shippingCostIntl: "0",
+    });
+    expect(parsed.success).toBe(true);
+    if (parsed.success) {
+      expect(parsed.data.shippingCostId).toBe(0);
+      expect(parsed.data.shippingCostIntl).toBe(0);
+    }
+  });
+
+  it("rejects invalid shipping costs", () => {
+    for (const value of ["-1", "abc", "1.5", "9999999999"]) {
+      expect(
+        settingsSchema.safeParse({ ...base, shippingCostId: value }).success,
+      ).toBe(false);
+    }
   });
 
   it("rejects unknown xendit mode", () => {
     expect(
-      settingsSchema.safeParse({
-        xenditMode: "sandbox",
-        appUrl: "https://example.com",
-        adminsCanEditPhotos: "on",
-      }).success,
+      settingsSchema.safeParse({ ...base, xenditMode: "sandbox" }).success,
     ).toBe(false);
   });
 
   it("rejects invalid url", () => {
     expect(
-      settingsSchema.safeParse({
-        xenditMode: "live",
-        appUrl: "not-a-url",
-        adminsCanEditPhotos: "off",
-      }).success,
+      settingsSchema.safeParse({ ...base, appUrl: "not-a-url" }).success,
     ).toBe(false);
   });
 
   it("rejects invalid photo toggle value", () => {
     expect(
-      settingsSchema.safeParse({
-        xenditMode: "live",
-        appUrl: "https://example.com",
-        adminsCanEditPhotos: "maybe",
+      settingsSchema.safeParse({ ...base, adminsCanEditPhotos: "maybe" })
+        .success,
+    ).toBe(false);
+  });
+});
+
+describe("updateShipmentSchema", () => {
+  it("accepts processing without courier or tracking", () => {
+    expect(
+      updateShipmentSchema.safeParse({
+        externalId: "ORD-1",
+        fulfillmentStatus: "PROCESSING",
+        shippingCourier: "",
+        trackingNumber: "",
+      }).success,
+    ).toBe(true);
+  });
+
+  it("requires courier and tracking number when shipped", () => {
+    expect(
+      updateShipmentSchema.safeParse({
+        externalId: "ORD-1",
+        fulfillmentStatus: "SHIPPED",
+        shippingCourier: "JNE",
+        trackingNumber: "",
+      }).success,
+    ).toBe(false);
+    expect(
+      updateShipmentSchema.safeParse({
+        externalId: "ORD-1",
+        fulfillmentStatus: "SHIPPED",
+        shippingCourier: "",
+        trackingNumber: "JNE123",
+      }).success,
+    ).toBe(false);
+    expect(
+      updateShipmentSchema.safeParse({
+        externalId: "ORD-1",
+        fulfillmentStatus: "SHIPPED",
+        shippingCourier: "JNE",
+        trackingNumber: "JNE1234567890",
+      }).success,
+    ).toBe(true);
+  });
+
+  it("rejects invalid tracking number characters", () => {
+    expect(
+      updateShipmentSchema.safeParse({
+        externalId: "ORD-1",
+        fulfillmentStatus: "DELIVERED",
+        shippingCourier: "J&T",
+        trackingNumber: "<script>",
+      }).success,
+    ).toBe(false);
+  });
+
+  it("rejects unknown fulfillment status", () => {
+    expect(
+      updateShipmentSchema.safeParse({
+        externalId: "ORD-1",
+        fulfillmentStatus: "ON_THE_WAY",
       }).success,
     ).toBe(false);
   });

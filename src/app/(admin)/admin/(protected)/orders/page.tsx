@@ -9,7 +9,8 @@ import {
   EmptyState,
 } from "@/components/admin/data-table";
 import { StatusBadge } from "@/components/admin/status-badge";
-import { formatDate, formatIdr } from "@/lib/format-admin";
+import { formatDate } from "@/lib/format-admin";
+import { formatOrderAmount } from "@/lib/format-order";
 import { prisma } from "@/lib/prisma";
 import type { OrderStatus } from "@/generated/prisma/enums";
 
@@ -136,9 +137,14 @@ export default async function AdminOrdersPage({ searchParams }: PageProps) {
                     <p className="text-xs text-zinc-500">{order.customerEmail}</p>
                   </div>
                 </DataTableCell>
-                <DataTableCell>{formatIdr(order.amount)}</DataTableCell>
+                <DataTableCell>{formatOrderAmount(order)}</DataTableCell>
                 <DataTableCell>
-                  <StatusBadge status={order.status} />
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <StatusBadge status={order.status} />
+                    {order.status === "PAID" && (
+                      <StatusBadge status={order.fulfillmentStatus} />
+                    )}
+                  </div>
                 </DataTableCell>
                 <DataTableCell>{formatDate(order.createdAt)}</DataTableCell>
                 <DataTableCell>

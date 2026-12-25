@@ -13,6 +13,7 @@ export function formatDate(date: Date | string | null | undefined): string {
   return new Intl.DateTimeFormat("id-ID", {
     dateStyle: "medium",
     timeStyle: "short",
+    timeZone: "Asia/Jakarta",
   }).format(d);
 }
 

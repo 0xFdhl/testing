@@ -2,30 +2,52 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useActionState, useEffect } from "react";
+import { useActionState, useEffect, useState } from "react";
 import {
   createCartCheckoutOrder,
   type CheckoutActionState,
 } from "@/actions/checkout";
 import { useCart } from "@/components/cart/cart-provider";
-import { formatIdr } from "@/lib/format";
+import {
+  calculateOrderTotals,
+  formatPricingItemAmount,
+  formatPricingMinor,
+  formatPricingShipping,
+} from "@/lib/pricing";
+import {
+  getShippingCostForCountry,
+  type ShippingCosts,
+} from "@/lib/shipping-cost";
 import { cn } from "@/lib/utils";
-import { PaymentMethodsNote } from "./payment-methods-note";
-import { XenditTestBanner } from "./xendit-test-banner";
+import { CheckoutDetailsFields } from "./checkout-details-fields";
+import { CheckoutGatewayInfo } from "./gateway-info";
 
 const initialState: CheckoutActionState = { ok: false };
 
 type CartCheckoutFormProps = {
   showPaymentFailed?: boolean;
+  shippingCosts: ShippingCosts;
+  usdRate: number;
 };
 
 export function CartCheckoutForm({
   showPaymentFailed = false,
+  shippingCosts,
+  usdRate,
 }: CartCheckoutFormProps) {
-  const { items, subtotal, clearCart } = useCart();
+  const { items, clearCart } = useCart();
+  const [country, setCountry] = useState("ID");
   const [state, formAction, isPending] = useActionState(
     createCartCheckoutOrder,
     initialState,
+  );
+
+  const shippingCost = getShippingCostForCountry(shippingCosts, country);
+  const totals = calculateOrderTotals(
+    items.map((item) => ({ unitPrice: item.price, quantity: item.quantity })),
+    shippingCost,
+    country,
+    usdRate,
   );
 
   useEffect(() => {
@@ -109,125 +131,82 @@ export function CartCheckoutForm({
                   Size {item.size} · Qty {item.quantity}
                 </p>
                 <p className="mt-1 font-semibold text-black">
-                  {formatIdr(item.price * item.quantity)}
+                  {formatPricingItemAmount(
+                    totals.currency,
+                    item.price,
+                    item.quantity,
+                    usdRate,
+                  )}
                 </p>
               </div>
             </li>
           ))}
         </ul>
-        <div className="flex justify-between border-t border-black/8 pt-4 text-sm">
-          <span className="text-black/45">Total</span>
-          <span className="text-lg font-bold text-black">
-            {formatIdr(subtotal)}
-          </span>
+
+        <div className="space-y-2 border-t border-black/10 pt-4 text-sm">
+          <div className="flex justify-between gap-4">
+            <span className="text-black/55">Subtotal</span>
+            <span className="font-medium text-black">
+              {formatPricingMinor(
+                totals.currency,
+                totals.subtotalPaymentMinor,
+              )}
+            </span>
+          </div>
+          <div className="flex justify-between gap-4">
+            <span className="text-black/55">
+              Ongkir ({totals.isInternational ? "Internasional" : "Domestik"})
+            </span>
+            <span className="font-medium text-black">
+              {formatPricingShipping(totals.currency, shippingCost, usdRate)}
+            </span>
+          </div>
+          <div className="flex justify-between gap-4 border-t border-black/10 pt-2 text-base font-bold text-black">
+            <span>
+              Total{totals.currency === "USD" ? " (estimasi USD)" : ""}
+            </span>
+            <span>
+              {totals.totalPaymentMinor === null
+                ? "—"
+                : formatPricingMinor(totals.currency, totals.totalPaymentMinor)}
+            </span>
+          </div>
+          {totals.currency === "USD" && (
+            <p className="text-xs text-black/45">
+              Harga katalog dalam IDR. Total USD adalah estimasi kurs saat ini
+              dan ditagih lewat Stripe.
+            </p>
+          )}
+          {shippingCost === null && (
+            <p className="text-xs text-red-600">
+              Ongkir untuk tujuan ini belum diatur. Hubungi admin sebelum
+              checkout.
+            </p>
+          )}
         </div>
       </div>
 
-      <CheckoutFields state={state} isPending={isPending} />
-    </form>
-  );
-}
+      <CheckoutDetailsFields
+        country={country}
+        onCountryChange={setCountry}
+        fieldErrors={state.fieldErrors}
+        isPending={isPending}
+      />
 
-function CheckoutFields({
-  state,
-  isPending,
-}: {
-  state: CheckoutActionState;
-  isPending: boolean;
-}) {
-  return (
-    <>
-      <div className="space-y-5">
-        <p className="text-[11px] font-semibold tracking-[0.2em] text-black/45 uppercase">
-          Data pembeli
-        </p>
-
-        <Field
-          id="customerName"
-          name="customerName"
-          label="Nama lengkap"
-          placeholder="Nama sesuai identitas"
-          disabled={isPending}
-          errors={state.fieldErrors?.customerName}
-        />
-        <Field
-          id="customerEmail"
-          name="customerEmail"
-          type="email"
-          label="Email"
-          placeholder="email@contoh.com"
-          disabled={isPending}
-          errors={state.fieldErrors?.customerEmail}
-        />
-        <Field
-          id="customerPhone"
-          name="customerPhone"
-          type="tel"
-          label="No. WhatsApp / HP"
-          placeholder="08123456789"
-          disabled={isPending}
-          errors={state.fieldErrors?.customerPhone}
-        />
-      </div>
-
-      <XenditTestBanner />
-      <PaymentMethodsNote />
+      <CheckoutGatewayInfo isInternational={totals.isInternational} />
 
       <button
         type="submit"
-        disabled={isPending}
+        disabled={isPending || shippingCost === null}
         className={cn(
           "h-12 w-full rounded-md bg-black text-sm font-medium tracking-wide text-white lowercase transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-2 focus-visible:ring-offset-white",
-          isPending ? "cursor-wait opacity-70" : "hover:opacity-85",
+          isPending || shippingCost === null
+            ? "cursor-not-allowed opacity-60"
+            : "hover:opacity-85",
         )}
       >
         {isPending ? "memproses..." : "lanjut ke pembayaran"}
       </button>
-    </>
-  );
-}
-
-function Field({
-  id,
-  name,
-  label,
-  placeholder,
-  type = "text",
-  disabled,
-  errors,
-}: {
-  id: string;
-  name: string;
-  label: string;
-  placeholder: string;
-  type?: string;
-  disabled?: boolean;
-  errors?: string[];
-}) {
-  return (
-    <div>
-      <label htmlFor={id} className="mb-2 block text-sm font-medium text-black">
-        {label}
-      </label>
-      <input
-        id={id}
-        name={name}
-        type={type}
-        placeholder={placeholder}
-        disabled={disabled}
-        required
-        className={cn(
-          "w-full rounded-md border bg-white px-3 py-2.5 text-sm text-black outline-none transition-colors placeholder:text-black/30 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-white",
-          errors?.length
-            ? "border-red-500 focus:border-red-600 focus-visible:ring-red-600"
-            : "border-black/20 focus:border-black focus-visible:ring-black",
-        )}
-      />
-      {errors?.map((msg) => (
-        <p key={msg} className="mt-1.5 text-xs text-red-600">
-          {msg}
-        </p>
-      ))}
-    </div>
+    </form>
   );
 }

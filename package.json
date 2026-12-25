@@ -11,8 +11,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
-    "cleanup:notifs": "tsx scripts/cleanup-notification-logs.ts",
-    "simulate:dashboard": "tsx scripts/simulate-dashboard-analytics.ts"
+    "cleanup:notifs": "tsx scripts/cleanup-notification-logs.ts"
   },
   "dependencies": {
     "@auth/prisma-adapter": "^2.11.3",

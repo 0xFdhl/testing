@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { PaymentStatus } from "@/components/checkout/payment-status";
+import { ShipmentSection } from "@/components/account/shipment-section";
 import { Navbar } from "@/components/layout/navbar";
 import { auth } from "@/lib/next-auth";
 import { getCheckoutOrder } from "@/actions/checkout";
@@ -79,6 +80,11 @@ export default async function CheckoutSuccessPage({ searchParams }: Props) {
         <div className="mt-10">
           <PaymentStatus order={order} />
         </div>
+        {order.status === "PAID" && (
+          <div className="mt-10 border-t border-black/10 pt-10">
+            <ShipmentSection order={order} />
+          </div>
+        )}
       </div>
     </main>
   );

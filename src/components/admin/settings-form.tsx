@@ -15,6 +15,8 @@ type SettingsFormProps = {
   securityHeaders: { name: string; ok: boolean }[];
   adminsCanEditPhotos: boolean;
   canManagePhotoToggle: boolean;
+  shippingCostId: number | null;
+  shippingCostIntl: number | null;
 };
 
 export function SettingsForm({
@@ -26,6 +28,8 @@ export function SettingsForm({
   securityHeaders,
   adminsCanEditPhotos,
   canManagePhotoToggle,
+  shippingCostId,
+  shippingCostIntl,
 }: SettingsFormProps) {
   const [state, formAction, pending] = useActionState<
     ActionResult,
@@ -128,6 +132,65 @@ export function SettingsForm({
                 Copy
               </button>
             </div>
+          </div>
+        </section>
+
+        <section className="space-y-4 rounded-xl border border-zinc-800 bg-zinc-900/30 p-6">
+          <div>
+            <h2 className="text-lg font-medium text-white">Shipping</h2>
+            <p className="mt-1 text-xs text-zinc-500">
+              Flat shipping cost in IDR per destination zone. Leave blank to
+              block checkout until the rate is configured; enter 0 for free
+              shipping.
+            </p>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="block space-y-1.5">
+              <span className="text-sm text-zinc-400">
+                Domestik (Indonesia)
+              </span>
+              <input
+                name="shippingCostId"
+                type="number"
+                min={0}
+                step={1}
+                inputMode="numeric"
+                placeholder="Belum diatur"
+                defaultValue={shippingCostId ?? ""}
+                className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-white outline-none focus:border-zinc-500 focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950"
+              />
+              <span className="block text-xs text-zinc-500">
+                {shippingCostId === null
+                  ? "Belum diatur — checkout domestik diblokir."
+                  : shippingCostId === 0
+                    ? "Gratis ongkir."
+                    : `Aktif: Rp ${shippingCostId.toLocaleString("id-ID")}`}
+              </span>
+            </label>
+
+            <label className="block space-y-1.5">
+              <span className="text-sm text-zinc-400">
+                Internasional (negara lain)
+              </span>
+              <input
+                name="shippingCostIntl"
+                type="number"
+                min={0}
+                step={1}
+                inputMode="numeric"
+                placeholder="Belum diatur"
+                defaultValue={shippingCostIntl ?? ""}
+                className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-white outline-none focus:border-zinc-500 focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950"
+              />
+              <span className="block text-xs text-zinc-500">
+                {shippingCostIntl === null
+                  ? "Belum diatur — checkout internasional diblokir."
+                  : shippingCostIntl === 0
+                    ? "Gratis ongkir."
+                    : `Aktif: Rp ${shippingCostIntl.toLocaleString("id-ID")}`}
+              </span>
+            </label>
           </div>
         </section>
 

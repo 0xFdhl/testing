@@ -58,10 +58,58 @@ export const updateOrderStatusSchema = z.object({
   status: orderStatusSchema,
 });
 
+export const fulfillmentStatusSchema = z.enum([
+  "UNFULFILLED",
+  "PROCESSING",
+  "SHIPPED",
+  "DELIVERED",
+]);
+
+export const updateShipmentSchema = z
+  .object({
+    externalId: z.string().min(1),
+    fulfillmentStatus: fulfillmentStatusSchema,
+    shippingCourier: z
+      .string()
+      .trim()
+      .max(60, "Nama kurir terlalu panjang")
+      .optional(),
+    trackingNumber: z
+      .string()
+      .trim()
+      .max(80, "Nomor resi terlalu panjang")
+      .regex(/^[A-Za-z0-9._-]*$/, "Nomor resi hanya boleh huruf, angka, titik, strip, underscore")
+      .optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.fulfillmentStatus === "SHIPPED" || data.fulfillmentStatus === "DELIVERED") {
+      if (!data.shippingCourier) {
+        ctx.addIssue({ code: "custom", path: ["shippingCourier"], message: "Kurir wajib diisi." });
+      }
+      if (!data.trackingNumber) {
+        ctx.addIssue({ code: "custom", path: ["trackingNumber"], message: "Nomor resi wajib diisi." });
+      }
+    }
+  });
+
+const shippingCostSettingSchema = z
+  .string()
+  .trim()
+  .default("")
+  .refine(
+    (value) =>
+      value === "" ||
+      (/^\d{1,10}$/.test(value) && Number(value) <= 2_147_483_647),
+    "Ongkir harus angka bulat 0 atau lebih",
+  )
+  .transform((value) => (value === "" ? null : Number(value)));
+
 export const settingsSchema = z.object({
   xenditMode: z.enum(["test", "live"]),
   appUrl: z.url("Invalid app URL"),
   adminsCanEditPhotos: z.enum(["on", "off"]),
+  shippingCostId: shippingCostSettingSchema,
+  shippingCostIntl: shippingCostSettingSchema,
 });
 
 export type ProductFormInput = z.infer<typeof productFormSchema>;

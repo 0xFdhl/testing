@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { OrderDetailClient } from "@/components/admin/order-detail-client";
 import { prisma } from "@/lib/prisma";
+import type { ShippingAddress } from "@/lib/orders";
 
 type PageProps = {
   params: Promise<{ externalId: string }>;
@@ -12,6 +13,7 @@ type LineItem = {
   size: string;
   quantity: number;
   unitPrice: number;
+  unitPriceMinor?: number;
 };
 
 export default async function OrderDetailPage({ params }: PageProps) {
@@ -43,6 +45,9 @@ export default async function OrderDetailPage({ params }: PageProps) {
         externalId: order.externalId,
         status: order.status,
         amount: order.amount,
+        currency: order.currency,
+        paymentAmount: order.paymentAmount,
+        shippingCost: order.shippingCost,
         customerName: order.customerName,
         customerEmail: order.customerEmail,
         customerPhone: order.customerPhone,
@@ -52,6 +57,12 @@ export default async function OrderDetailPage({ params }: PageProps) {
         paidAt: order.paidAt?.toISOString() ?? null,
         expiredAt: order.expiredAt?.toISOString() ?? null,
         cancelledAt: order.cancelledAt?.toISOString() ?? null,
+        fulfillmentStatus: order.fulfillmentStatus,
+        shippingAddress: (order.shippingAddress as ShippingAddress | null) ?? null,
+        shippingCourier: order.shippingCourier,
+        trackingNumber: order.trackingNumber,
+        shippedAt: order.shippedAt?.toISOString() ?? null,
+        deliveredAt: order.deliveredAt?.toISOString() ?? null,
         lineItems: enrichedLineItems,
       }}
     />

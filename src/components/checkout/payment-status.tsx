@@ -1,5 +1,9 @@
 import Link from "next/link";
-import { formatIdr } from "@/lib/format";
+import {
+  formatOrderAmount,
+  formatOrderLineItemAmount,
+  getOrderShippingDisplay,
+} from "@/lib/format-order";
 import type { Order } from "@/lib/orders";
 import { isPublicXenditTestMode } from "@/lib/xendit/public";
 import { cn } from "@/lib/utils";
@@ -13,7 +17,7 @@ const statusConfig = {
   PAID: {
     label: "Pembayaran berhasil",
     description:
-      "Mantap bro! Order lo udah kami terima. Tim kami bakal hubungi untuk konfirmasi produksi.",
+      "Mantap bro! Order lo udah kami terima. Pantau status pengiriman di halaman akun atau halaman ini.",
     tone: "success" as const,
   },
   PENDING: {
@@ -38,6 +42,7 @@ const statusConfig = {
 
 export function PaymentStatus({ order }: PaymentStatusProps) {
   const config = statusConfig[order.status];
+  const shippingDisplay = getOrderShippingDisplay(order);
 
   return (
     <div className="space-y-6">
@@ -77,11 +82,12 @@ export function PaymentStatus({ order }: PaymentStatusProps) {
             <Row label="Jumlah" value={String(item.quantity)} />
             <Row
               label="Subtotal"
-              value={formatIdr(item.unitPrice * item.quantity)}
+              value={formatOrderLineItemAmount(order, item)}
             />
           </div>
         ))}
-        <Row label="Total" value={formatIdr(order.amount)} bold />
+        <Row label="Ongkir" value={shippingDisplay.text} />
+        <Row label="Total" value={formatOrderAmount(order)} bold />
         <Row label="Nama" value={order.customerName} />
         <Row label="Email" value={order.customerEmail} />
       </dl>
