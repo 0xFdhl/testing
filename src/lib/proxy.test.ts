@@ -1,24 +1,36 @@
 import { describe, it, expect } from "vitest";
-import { NextResponse } from "next/server";
-import { proxy, config } from "@/lib/proxy";
+import { NextRequest } from "next/server";
+import { proxy, config } from "@/proxy";
 
-// The middleware signature is `proxy()` (Next.js injects the request at runtime).
-// We call it without args since it only returns NextResponse.next() with headers.
-const runProxy = proxy as () => ReturnType<
-  typeof NextResponse.next
-> & { headers: Headers };
+function runProxy(path = "/") {
+  return proxy(new NextRequest(new URL(path, "https://shop.example.com")));
+}
 
 describe("proxy middleware security headers", () => {
   function headersFor(): Headers {
     return runProxy().headers;
   }
 
-  it("sets Content-Security-Policy with strict directives", () => {
+  it("sets Content-Security-Policy with nonce and strict directives", () => {
     const csp = headersFor().get("Content-Security-Policy");
     expect(csp).toBeTruthy();
     expect(csp).toContain("default-src 'self'");
+    expect(csp).toMatch(/script-src 'self' 'nonce-[A-Za-z0-9+/=]+' 'strict-dynamic'/);
+    expect(csp).not.toContain("'unsafe-inline' 'unsafe-eval'");
+    expect(csp).not.toContain("script-src 'self' 'unsafe-inline'");
+    expect(csp).toContain("worker-src 'self'");
+    expect(csp).toContain("manifest-src 'self'");
+    expect(csp).toContain("object-src 'none'");
     expect(csp).toContain("frame-ancestors 'none'");
     expect(csp).toContain("form-action 'self'");
+  });
+
+  it("forwards a per-request nonce header to the renderer", () => {
+    const first = runProxy();
+    const second = runProxy();
+    const csp1 = first.headers.get("Content-Security-Policy") ?? "";
+    const csp2 = second.headers.get("Content-Security-Policy") ?? "";
+    expect(csp1).not.toBe(csp2);
   });
 
   it("sets X-Content-Type-Options to nosniff", () => {

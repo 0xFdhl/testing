@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getMonthKey } from "@/lib/store-time";
 import { recordMonthlyVisitor } from "@/lib/store-visitors";
 import {
-  checkRateLimit,
+  consumeRateLimit,
   getClientIp,
   isSameOrigin,
 } from "@/lib/rate-limit";
@@ -21,7 +21,7 @@ export async function POST(request: NextRequest) {
   }
 
   const ip = getClientIp(request);
-  const rateLimit = checkRateLimit(`store-visit:${ip}`, 30, 60 * 60 * 1000);
+  const rateLimit = await consumeRateLimit(`store-visit:${ip}`, 30, 60 * 60 * 1000);
   if (!rateLimit.allowed) {
     return new NextResponse(null, { status: 204 });
   }

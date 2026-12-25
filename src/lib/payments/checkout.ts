@@ -13,6 +13,7 @@ import {
 } from "@/lib/shipping-cost";
 import { isStripeTestMode } from "@/lib/stripe";
 import { isXenditTestMode } from "@/lib/xendit";
+import { getEffectiveAppUrl } from "@/lib/settings";
 import { createCheckout, calculateAmountMinor, resolveCurrency } from "./index";
 import { resolveGatewayForCountry } from "./router";
 
@@ -26,12 +27,6 @@ type Item = { productSlug: string; size: OrderLineItem["size"]; quantity: number
 export type CheckoutResult = { ok: boolean; redirectUrl?: string; error?: string; fieldErrors?: Record<string, string[]> };
 
 class CheckoutConfigError extends Error {}
-
-export function getAppUrl() {
-  const configured = process.env.NEXT_PUBLIC_APP_URL;
-  if (!configured && process.env.NODE_ENV === "production") throw new Error("NEXT_PUBLIC_APP_URL is required");
-  return configured ?? "http://localhost:3000";
-}
 
 function pendingResult(order: { invoiceUrl: string | null }): CheckoutResult {
   return order.invoiceUrl ? { ok: true, redirectUrl: order.invoiceUrl } : {
@@ -74,6 +69,17 @@ export async function checkoutForUser(userId: string, items: Item[], input: Cust
     shippingCostsFromRows(settingRows),
     customer.shippingAddress.country,
   );
+  // Resolve before reserving stock so a misconfigured URL cannot strand an order.
+  let appUrl: string;
+  try {
+    appUrl = await getEffectiveAppUrl();
+  } catch (error) {
+    logger.error("checkout app url not configured", { err: String(error) });
+    return {
+      ok: false,
+      error: "URL aplikasi belum diatur dengan benar. Hubungi admin.",
+    };
+  }
   const grouped = new Map<string, Item>();
   for (const item of items) {
     const key = JSON.stringify([item.productSlug, item.size]);
@@ -174,7 +180,6 @@ export async function checkoutForUser(userId: string, items: Item[], input: Cust
         unitPriceMinor: shippingMinor,
       });
     }
-    const appUrl = getAppUrl();
     const session = await createCheckout(provider, {
       externalId,
       amountMinor: order.paymentAmount!,
@@ -189,8 +194,36 @@ export async function checkoutForUser(userId: string, items: Item[], input: Cust
     });
     if (!session.sessionId || !session.url) throw new Error("Invalid checkout response");
     // Do not swallow DB attachment failures: the invoice may already be payable.
-    await prisma.order.update({ where: { externalId }, data: { gatewayInvoiceId: session.sessionId, invoiceUrl: session.url } });
-    await emitOrderNotification({ externalId, userId, customerName: customer.customerName, amount: order.amount, status: "PENDING" }, "order_created");
+    // Retry transient DB failures before giving up on persisting the gateway link.
+    let attachError: unknown = null;
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      try {
+        await prisma.order.update({
+          where: { externalId },
+          data: { gatewayInvoiceId: session.sessionId, invoiceUrl: session.url },
+        });
+        attachError = null;
+        break;
+      } catch (error) {
+        attachError = error;
+        if (attempt < 2) {
+          await new Promise((resolve) => setTimeout(resolve, 200 * (attempt + 1)));
+        }
+      }
+    }
+    if (attachError) throw attachError;
+    await emitOrderNotification(
+      {
+        externalId,
+        userId,
+        customerName: customer.customerName,
+        amount: order.amount,
+        currency: order.currency as "IDR" | "USD",
+        paymentAmount: order.paymentAmount,
+        status: "PENDING",
+      },
+      "order_created",
+    );
     return { ok: true, redirectUrl: session.url };
   } catch (error) {
     logger.error("checkout failed", { externalId, provider, reserved, err: String(error) });

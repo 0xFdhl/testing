@@ -13,7 +13,9 @@ export type {
 export {
   getOrderByExternalId,
   getOrdersByUserId,
-  getPaidOrderTotalByUserId,
+  getPaidOrderTotalsByUserId,
+  getLatestOrderByUserId,
   transitionOrderStatus,
   updateOrderShipment,
 } from "./store";
+export type { PaidOrderTotals } from "./store";

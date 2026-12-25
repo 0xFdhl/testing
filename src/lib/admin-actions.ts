@@ -2,13 +2,7 @@
 
 import { revalidatePath, revalidateTag } from "next/cache";
 import { redirect } from "next/navigation";
-import {
-  authenticateAdmin,
-  clearSessionCookie,
-  createSessionToken,
-  requireAdmin,
-  setSessionCookie,
-} from "@/lib/auth";
+import { clearSessionCookie, requireAdmin } from "@/lib/auth";
 import { logAudit } from "@/lib/audit";
 import { prisma } from "@/lib/prisma";
 import { getXenditMode } from "@/lib/xendit/config";
@@ -22,7 +16,6 @@ import {
   uploadProductImage,
 } from "@/lib/storage";
 import {
-  loginSchema,
   productFormSchema,
   settingsSchema,
   updateOrderStatusSchema,
@@ -41,29 +34,6 @@ export type ActionResult = {
 };
 
 export type UploadResult = ActionResult & { url?: string };
-
-export async function loginAction(
-  _prev: ActionResult | undefined,
-  formData: FormData,
-): Promise<ActionResult> {
-  const parsed = loginSchema.safeParse({
-    email: formData.get("email"),
-    password: formData.get("password"),
-  });
-
-  if (!parsed.success) {
-    return { success: false, error: parsed.error.issues[0]?.message ?? "Invalid input" };
-  }
-
-  const session = await authenticateAdmin(parsed.data.email, parsed.data.password);
-  if (!session) {
-    return { success: false, error: "Invalid email or password" };
-  }
-
-  const token = await createSessionToken(session);
-  await setSessionCookie(token);
-  redirect("/admin/dashboard");
-}
 
 export async function logoutAction(): Promise<void> {
   await clearSessionCookie();
@@ -389,10 +359,11 @@ export async function updateSettingsAction(
     update: { value: xenditMode, updatedBy: session.email },
   });
 
+  const normalizedAppUrl = appUrl.trim().replace(/\/+$/, "");
   await prisma.appSetting.upsert({
     where: { key: "app_url" },
-    create: { key: "app_url", value: appUrl, updatedBy: session.email },
-    update: { value: appUrl, updatedBy: session.email },
+    create: { key: "app_url", value: normalizedAppUrl, updatedBy: session.email },
+    update: { value: normalizedAppUrl, updatedBy: session.email },
   });
 
   if (session.role === "SUPERADMIN") {
@@ -423,7 +394,7 @@ export async function updateSettingsAction(
 
   await logAudit(session, "UPDATE", "Settings", undefined, {
     xenditMode,
-    appUrl,
+    appUrl: normalizedAppUrl,
     adminsCanEditPhotos,
     shippingCostId,
     shippingCostIntl,
@@ -475,13 +446,6 @@ function parseProductFormData(formData: FormData) {
 
 export async function getEffectiveXenditMode(): Promise<"test" | "live"> {
   return getXenditMode();
-}
-
-export async function getEffectiveAppUrl(): Promise<string> {
-  const setting = await prisma.appSetting.findUnique({
-    where: { key: "app_url" },
-  });
-  return setting?.value ?? process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
 }
 
 export async function getAdminsCanEditPhotos(): Promise<boolean> {

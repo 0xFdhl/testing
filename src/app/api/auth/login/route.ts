@@ -4,13 +4,16 @@ import {
   createSessionToken,
   setSessionCookie,
 } from "@/lib/auth";
-import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { consumeRateLimit, getClientIp, isSameOrigin } from "@/lib/rate-limit";
 import { loginSchema } from "@/schemas/admin";
 import { prisma } from "@/lib/prisma";
 
 export async function POST(request: Request) {
+  if (!isSameOrigin(request)) {
+    return NextResponse.json({ error: "Invalid origin" }, { status: 403 });
+  }
   const ip = getClientIp(request);
-  const rateLimit = checkRateLimit(`login:${ip}`, 5, 60_000);
+  const rateLimit = await consumeRateLimit(`login-ip:${ip}`, 5, 60_000);
 
   if (!rateLimit.allowed) {
     return NextResponse.json(
@@ -62,6 +65,7 @@ export async function POST(request: Request) {
       adminEmail: session.email,
       action: "LOGIN_SUCCESS",
       entity: "AdminUser",
+      details: { ip },
     },
   });
 

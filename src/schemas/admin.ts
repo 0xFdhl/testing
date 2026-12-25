@@ -104,9 +104,23 @@ const shippingCostSettingSchema = z
   )
   .transform((value) => (value === "" ? null : Number(value)));
 
+const appUrlSchema = z
+  .url("Invalid app URL")
+  .refine(
+    (value) => {
+      try {
+        const protocol = new URL(value).protocol;
+        return protocol === "https:" || protocol === "http:";
+      } catch {
+        return false;
+      }
+    },
+    { message: "App URL must use http or https" },
+  );
+
 export const settingsSchema = z.object({
   xenditMode: z.enum(["test", "live"]),
-  appUrl: z.url("Invalid app URL"),
+  appUrl: appUrlSchema,
   adminsCanEditPhotos: z.enum(["on", "off"]),
   shippingCostId: shippingCostSettingSchema,
   shippingCostIntl: shippingCostSettingSchema,

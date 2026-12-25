@@ -6,11 +6,11 @@ import {
   createCheckoutOrder,
   type CheckoutActionState,
 } from "@/actions/checkout";
-import { formatIdr } from "@/lib/format";
 import {
   calculateOrderTotals,
   formatPricingMinor,
   formatPricingShipping,
+  roundIdrToUsdCents,
 } from "@/lib/pricing";
 import type { DisplaySize, Product } from "@/lib/products";
 import {
@@ -108,7 +108,12 @@ export function CheckoutForm({
             {product.badge ? ` · ${product.badge}` : ""}
           </p>
           <p className="mt-2 text-xl font-bold text-black">
-            {formatIdr(product.price)}
+            {formatPricingMinor(
+              totals.currency,
+              totals.currency === "USD"
+                ? roundIdrToUsdCents(product.price, usdRate)
+                : product.price,
+            )}
           </p>
         </div>
       </div>

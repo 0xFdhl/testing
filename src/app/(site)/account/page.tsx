@@ -2,12 +2,14 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { auth } from "@/lib/next-auth";
 import {
+  getLatestOrderByUserId,
   getOrdersByUserId,
-  getPaidOrderTotalByUserId,
+  getPaidOrderTotalsByUserId,
 } from "@/lib/orders";
 import { Navbar } from "@/components/layout/navbar";
 import { ShipmentBadge } from "@/components/account/shipment-section";
 import { formatIdr, formatDate } from "@/lib/format-admin";
+import { formatUsdFromCents } from "@/lib/format";
 import { formatOrderAmount } from "@/lib/format-order";
 import type { Metadata } from "next";
 
@@ -63,8 +65,17 @@ export default async function AccountPage({ searchParams }: AccountPageProps) {
     );
   }
   const { orders } = result;
-  const totalSpent = await getPaidOrderTotalByUserId(session.user.id);
-  const lastOrder = orders[0] ?? null;
+  const [totalSpent, lastOrder] = await Promise.all([
+    getPaidOrderTotalsByUserId(session.user.id),
+    getLatestOrderByUserId(session.user.id),
+  ]);
+  const totalSpentParts: string[] = [];
+  if (totalSpent.idr > 0 || totalSpent.usdCents === 0) {
+    totalSpentParts.push(formatIdr(totalSpent.idr));
+  }
+  if (totalSpent.usdCents > 0) {
+    totalSpentParts.push(formatUsdFromCents(totalSpent.usdCents));
+  }
 
   return (
     <main id="main-content" className="min-h-screen bg-white">
@@ -99,7 +110,14 @@ export default async function AccountPage({ searchParams }: AccountPageProps) {
             <p className="mt-1 text-xs text-zinc-500 uppercase tracking-wider">Orders</p>
           </div>
           <div className="rounded-lg border border-zinc-200 p-3 sm:p-4">
-            <p className="break-words text-lg font-bold text-black sm:text-xl">{formatIdr(totalSpent)}</p>
+            {totalSpentParts.map((part) => (
+              <p
+                key={part}
+                className="break-words text-lg font-bold text-black sm:text-xl"
+              >
+                {part}
+              </p>
+            ))}
             <p className="mt-1 text-xs text-zinc-500 uppercase tracking-wider">Total Spent</p>
           </div>
           <div className="col-span-2 rounded-lg border border-zinc-200 p-3 sm:col-span-1 sm:p-4">

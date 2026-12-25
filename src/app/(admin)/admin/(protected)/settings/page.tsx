@@ -1,26 +1,26 @@
 import { SettingsForm } from "@/components/admin/settings-form";
 import {
   getAdminsCanEditPhotos,
-  getEffectiveAppUrl,
   getEffectiveXenditMode,
 } from "@/lib/admin-actions";
 import { getSession } from "@/lib/auth";
 import { maskSecret } from "@/lib/format-admin";
-import { getShippingCosts } from "@/lib/settings";
+import { getEffectiveAppUrl, getShippingCosts } from "@/lib/settings";
 import {
   getXenditSecretKey,
   getXenditWebhookToken,
 } from "@/lib/xendit/config";
 
 export default async function AdminSettingsPage() {
-  const [xenditMode, appUrl, adminsCanEditPhotos, session, shippingCosts] =
+  const [xenditMode, effectiveAppUrl, adminsCanEditPhotos, session, shippingCosts] =
     await Promise.all([
       getEffectiveXenditMode(),
-      getEffectiveAppUrl(),
+      getEffectiveAppUrl().catch(() => ""),
       getAdminsCanEditPhotos(),
       getSession(),
       getShippingCosts(),
     ]);
+  const appUrl = effectiveAppUrl;
 
   const canManagePhotoToggle = session?.role === "SUPERADMIN";
 
@@ -34,7 +34,7 @@ export default async function AdminSettingsPage() {
     // keys not configured
   }
 
-  const webhookUrl = `${appUrl}/api/webhook/xendit`;
+  const webhookUrl = appUrl ? `${appUrl}/api/webhook/xendit` : "";
 
   const securityHeaders = [
     { name: "HttpOnly session cookie", ok: true },

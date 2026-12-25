@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { connection } from "next/server";
 import localFont from "next/font/local";
 import { Pinyon_Script } from "next/font/google";
 import { PwaRegistrar } from "@/components/layout/pwa-registrar";
@@ -51,11 +52,15 @@ export const viewport: Viewport = {
   userScalable: true,
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // CSP nonces are injected per request; every page (including policy pages and
+  // not-found) must render dynamically or browsers will block un-nonced scripts.
+  await connection();
+
   return (
     <html lang="id" className={`${creatoDisplay.variable} ${logoScript.variable} h-full`}>
       <body className="min-h-full antialiased">

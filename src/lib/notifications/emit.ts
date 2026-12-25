@@ -1,5 +1,5 @@
 import "server-only";
-import { formatIdr } from "@/lib/format";
+import { formatOrderAmount } from "@/lib/format-order";
 import { logger } from "@/lib/logger";
 import { prisma } from "@/lib/prisma";
 import { emitToAdmins } from "./bus";
@@ -33,12 +33,18 @@ function buildVars(order: {
   externalId: string;
   customerName: string;
   amount: number;
+  currency?: "IDR" | "USD";
+  paymentAmount?: number | null;
   status: string;
 }): NotificationTemplateVars {
   return {
     customer_name: order.customerName,
     order_id: order.externalId,
-    total: formatIdr(order.amount),
+    total: formatOrderAmount({
+      amount: order.amount,
+      currency: order.currency ?? "IDR",
+      paymentAmount: order.paymentAmount,
+    }),
     status: order.status,
   };
 }
@@ -49,6 +55,8 @@ export async function emitOrderNotification(
     userId?: string;
     customerName: string;
     amount: number;
+    currency?: "IDR" | "USD";
+    paymentAmount?: number | null;
     status: string;
   },
   event: NotificationEvent,

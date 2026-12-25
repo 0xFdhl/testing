@@ -146,6 +146,8 @@ export async function transitionOrderStatus(
         userId: transitionedOrder.userId ?? undefined,
         customerName: transitionedOrder.customerName,
         amount: transitionedOrder.amount,
+        currency: transitionedOrder.currency as Order["currency"],
+        paymentAmount: transitionedOrder.paymentAmount,
         status: to,
       },
       event,
@@ -172,12 +174,36 @@ export async function getOrdersByUserId(
   return { orders: rows.map(toOrder), total };
 }
 
-export async function getPaidOrderTotalByUserId(userId: string): Promise<number> {
-  const aggregate = await prisma.order.aggregate({
+export type PaidOrderTotals = {
+  idr: number;
+  usdCents: number;
+};
+
+export async function getPaidOrderTotalsByUserId(
+  userId: string,
+): Promise<PaidOrderTotals> {
+  const rows = await prisma.order.groupBy({
+    by: ["currency"],
     where: { userId, status: "PAID" },
-    _sum: { amount: true },
+    _sum: { amount: true, paymentAmount: true },
   });
-  return aggregate._sum.amount ?? 0;
+  const totals: PaidOrderTotals = { idr: 0, usdCents: 0 };
+  for (const row of rows) {
+    if (row.currency === "USD") {
+      totals.usdCents += row._sum.paymentAmount ?? 0;
+    } else {
+      totals.idr += row._sum.amount ?? 0;
+    }
+  }
+  return totals;
+}
+
+export async function getLatestOrderByUserId(userId: string): Promise<Order | null> {
+  const row = await prisma.order.findFirst({
+    where: { userId },
+    orderBy: { createdAt: "desc" },
+  });
+  return row ? toOrder(row) : null;
 }
 
 export async function updateOrderShipment(
@@ -242,6 +268,22 @@ export async function updateOrderShipment(
     data.deliveredAt = existing.deliveredAt ?? now;
   }
 
-  const updated = await prisma.order.update({ where: { externalId }, data });
-  return { ok: true, order: toOrder(updated) };
+  // Optimistic guard: reject the write if payment or fulfillment changed since read.
+  const updated = await prisma.order.updateMany({
+    where: {
+      id: existing.id,
+      status: "PAID",
+      fulfillmentStatus: existing.fulfillmentStatus,
+    },
+    data,
+  });
+  if (updated.count !== 1) {
+    return {
+      ok: false,
+      error: "Status pengiriman sudah berubah. Muat ulang halaman lalu coba lagi.",
+    };
+  }
+  const row = await prisma.order.findUnique({ where: { id: existing.id } });
+  if (!row) return { ok: false, error: "Order tidak ditemukan." };
+  return { ok: true, order: toOrder(row) };
 }
