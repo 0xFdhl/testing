@@ -23,7 +23,7 @@ export function NewArrivalCard({ product }: NewArrivalCardProps) {
               alt={product.name}
               fill
               className="object-contain transition-transform duration-500 group-hover:scale-[1.02]"
-              sizes="(max-width: 768px) 72vw, 20vw"
+              sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
             />
           )}
         </div>
