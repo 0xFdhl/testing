@@ -143,7 +143,7 @@ function AnimatedNavbarLogo({
 }) {
   const prefersReducedMotion = useReducedMotion();
   const textClass =
-    "block select-none whitespace-nowrap font-sans text-lg font-bold leading-none tracking-[-0.14em] lowercase sm:text-xl";
+    "block select-none whitespace-nowrap font-sans text-lg font-bold leading-none tracking-[-0.08em] lowercase sm:text-xl";
 
   return (
     <motion.span
@@ -452,7 +452,12 @@ export function Navbar({
                           <li key={link.id}>
                             <Link
                               href={link.href}
-                              className="block whitespace-nowrap rounded-sm py-2 text-[10px] font-normal tracking-[-0.04em] text-neutral-600 transition-colors hover:text-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black sm:text-xs"
+                              className={cn(
+                                "block whitespace-nowrap rounded-sm py-2 text-[clamp(11px,1vw+8px,12px)] font-semibold tracking-[0.18em] uppercase transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black sm:tracking-[0.2em]",
+                                isLinkActive(link.href)
+                                  ? "text-black"
+                                  : "text-neutral-600 hover:text-black",
+                              )}
                             >
                               {link.label}
                             </Link>

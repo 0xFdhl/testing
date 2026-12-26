@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { connection } from "next/server";
 import localFont from "next/font/local";
-import { Pinyon_Script } from "next/font/google";
 import { PwaRegistrar } from "@/components/layout/pwa-registrar";
 import "./globals.css";
 
@@ -13,13 +12,6 @@ const creatoDisplay = localFont({
     { path: "./fonts/creato-display/CreatoDisplay-Black.otf", weight: "900" },
   ],
   variable: "--font-creato-display",
-  display: "swap",
-});
-
-const logoScript = Pinyon_Script({
-  variable: "--font-logo-script",
-  weight: "400",
-  subsets: ["latin"],
   display: "swap",
 });
 
@@ -62,7 +54,7 @@ export default async function RootLayout({
   await connection();
 
   return (
-    <html lang="id" className={`${creatoDisplay.variable} ${logoScript.variable} h-full`}>
+    <html lang="id" className={`${creatoDisplay.variable} h-full`}>
       <body className="min-h-full antialiased">
         <a
           href="#main-content"

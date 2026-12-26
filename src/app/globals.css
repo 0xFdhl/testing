@@ -23,10 +23,19 @@
   --color-brand-maroon: var(--brand-maroon);
   --color-brand-gold: var(--brand-gold);
   --font-sans: var(--font-creato-display);
-  --font-logo: var(--font-logo-script);
+  /* Keep every typography utility on the single brand typeface. */
+  --font-mono: var(--font-creato-display);
+  --font-weight-light: 400;
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 700;
+  --font-weight-bold: 700;
+  --font-weight-extrabold: 900;
+  --font-weight-black: 900;
 }
 
 html {
+  font-family: var(--font-creato-display), system-ui, sans-serif;
   font-size: 15px;
   scroll-behavior: smooth;
 }
@@ -48,6 +57,14 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-creato-display), system-ui, sans-serif;
+}
+
+button,
+input,
+select,
+optgroup,
+textarea {
+  font-family: inherit;
 }
 
 @keyframes route-enter {

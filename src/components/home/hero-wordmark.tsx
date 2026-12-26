@@ -55,7 +55,7 @@ export function HeroWordmark() {
     <div className="pointer-events-none fixed inset-0 z-[60] flex items-center justify-center">
       <motion.h1
         ref={titleRef}
-        className="block select-none whitespace-nowrap font-sans text-[calc(clamp(3rem,14vw,12rem)_+_8px)] font-medium leading-[0.88] tracking-[-0.08em]"
+        className="block select-none whitespace-nowrap font-sans text-[calc(clamp(3rem,14vw,12rem)_+_8px)] font-bold leading-[0.88] tracking-[-0.08em]"
         style={{
           y: prefersReducedMotion ? 0 : titleY,
           scale: prefersReducedMotion ? 1 : titleScale,

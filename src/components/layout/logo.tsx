@@ -20,7 +20,7 @@ export function Logo({ variant = "light", className, size = "default" }: LogoPro
     >
       <span
         className={cn(
-          "block font-sans font-bold leading-none tracking-[-0.04em] lowercase",
+          "block font-sans font-bold leading-none tracking-[-0.08em] lowercase",
           size === "compact"
             ? "text-2xl sm:text-[1.65rem] md:text-3xl"
             : "text-3xl sm:text-4xl md:text-5xl lg:text-[3.25rem]",
