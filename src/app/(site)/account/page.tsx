@@ -79,7 +79,7 @@ export default async function AccountPage({ searchParams }: AccountPageProps) {
 
   return (
     <main id="main-content" className="min-h-screen bg-white">
-      <Navbar variant="solid" layout="shop" />
+      <Navbar variant="white" layout="shop" />
 
       <div className="mx-auto max-w-3xl px-4 pt-[calc(var(--site-header-height)+1.5rem)] pb-16 sm:px-6 sm:pb-20 md:px-10 md:pt-[calc(var(--site-header-height-md)+2rem)]">
         <div className="flex items-center gap-3 sm:gap-5">

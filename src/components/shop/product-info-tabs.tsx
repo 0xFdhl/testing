@@ -1,5 +1,6 @@
 "use client";
 
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Plus } from "lucide-react";
 import { useId, useState } from "react";
 import type { Product } from "@/lib/products";
@@ -87,6 +88,7 @@ export function ProductInfoAccordions({
 }: ProductInfoAccordionsProps) {
   const [internalOpen, setInternalOpen] = useState<AccordionId | null>(null);
   const baseId = useId();
+  const prefersReducedMotion = useReducedMotion();
 
   const openSection = controlledOpen !== undefined ? controlledOpen : internalOpen;
 
@@ -139,13 +141,34 @@ export function ProductInfoAccordions({
               />
             </button>
 
-            <div
-              id={panelId}
-              role="region"
-              aria-labelledby={triggerId}
-              hidden={!isOpen}
-              className={cn(!isOpen && "hidden")}
-            >
+            <AnimatePresence initial={false}>
+              {isOpen && (
+                <motion.div
+                  key={accordion.id}
+                  id={panelId}
+                  role="region"
+                  aria-labelledby={triggerId}
+                  initial={
+                    prefersReducedMotion
+                      ? { opacity: 0 }
+                      : { height: 0, opacity: 0 }
+                  }
+                  animate={
+                    prefersReducedMotion
+                      ? { opacity: 1 }
+                      : { height: "auto", opacity: 1 }
+                  }
+                  exit={
+                    prefersReducedMotion
+                      ? { opacity: 0 }
+                      : { height: 0, opacity: 0 }
+                  }
+                  transition={{
+                    duration: 0.28,
+                    ease: [0.22, 1, 0.36, 1],
+                  }}
+                  className="overflow-hidden"
+                >
               {accordion.id === "description" && (
                 <div className="pb-6">
                   <p className="text-[11px] font-medium tracking-[0.12em] text-black uppercase sm:text-xs">
@@ -191,7 +214,9 @@ export function ProductInfoAccordions({
                   </ul>
                 </div>
               )}
-            </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
         );
       })}

@@ -1,7 +1,6 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { X } from "lucide-react";
 import { useEffect } from "react";
@@ -19,10 +18,6 @@ export function CartAddedToast() {
     const timer = window.setTimeout(() => dismissAddedToast(), 6000);
     return () => window.clearTimeout(timer);
   }, [addedItem, dismissAddedToast]);
-
-  const checkoutHref = addedItem
-    ? `/checkout?slug=${addedItem.productSlug}&size=${addedItem.size}&qty=${addedItem.quantity}`
-    : "#";
 
   return (
     <AnimatePresence mode="wait">
@@ -102,15 +97,6 @@ export function CartAddedToast() {
             transition={{ delay: 0.1, duration: DURATION_FAST, ease: EASE_OUT }}
             className="flex gap-2 px-4 pb-4"
           >
-            <motion.div className="flex-1" whileTap={prefersReducedMotion ? undefined : { scale: 0.97 }}>
-              <Link
-                href={checkoutHref}
-                onClick={dismissAddedToast}
-                className="flex h-9 w-full items-center justify-center rounded-sm bg-black text-xs font-medium text-white lowercase transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-2 focus-visible:ring-offset-white"
-              >
-                buy now
-              </Link>
-            </motion.div>
             <motion.button
               type="button"
               whileTap={prefersReducedMotion ? undefined : { scale: 0.97 }}
@@ -118,7 +104,7 @@ export function CartAddedToast() {
                 dismissAddedToast();
                 openCart();
               }}
-              className="flex h-9 flex-1 items-center justify-center rounded-sm bg-black text-xs font-medium text-white lowercase transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-2 focus-visible:ring-offset-white"
+              className="flex h-9 w-full items-center justify-center rounded-sm bg-black text-xs font-medium text-white lowercase transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-2 focus-visible:ring-offset-white"
             >
               view cart
             </motion.button>

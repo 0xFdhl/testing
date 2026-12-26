@@ -50,7 +50,7 @@ const SCROLL_SPRING = NAVBAR_SCROLL_SPRING;
 
 export type { NavLinkItem } from "@/config/navigation";
 
-export type NavbarVariant = "transparent" | "solid";
+export type NavbarVariant = "transparent" | "solid" | "white";
 
 export type NavbarLayout = "default" | "shop" | "hero" | "centered";
 
@@ -190,6 +190,7 @@ export function Navbar({
   const { openCart, itemCount, dismissAddedToast } = useCart();
   const prefersReducedMotion = useReducedMotion();
   const isTransparent = variant === "transparent";
+  const isWhiteVariant = variant === "white";
   const isShopLayout = layout === "shop";
   const isHeroLayout = layout === "hero";
   const isCenteredLayout = isHeroLayout || layout === "centered";
@@ -320,13 +321,14 @@ export function Navbar({
   const revealBackground = hoverRevealEnabled && isHovered;
   const isLightSurface = isTransparent
     ? isCenteredLayout || scrolled || revealBackground
-    : false;
+    : isWhiteVariant;
 
   const isLinkActive = (href: string): boolean =>
     href === "/" ? pathname === "/" : pathname.startsWith(href);
 
-  const mobileMenuTheme =
-    isShopLayout || !isTransparent
+  const mobileMenuTheme = isWhiteVariant
+    ? "light"
+    : isShopLayout || !isTransparent
       ? "dark"
       : isLightSurface
         ? "light"
@@ -352,7 +354,10 @@ export function Navbar({
         <motion.div
           className={cn(
             "relative h-[var(--navbar-height)] md:h-[var(--navbar-height-md)]",
-            !isTransparent && "border-b border-white/5 bg-[#0A0A0A]/90 backdrop-blur-md",
+            !isTransparent &&
+              (isWhiteVariant
+                ? "border-b border-black/10 bg-white"
+                : "border-b border-white/5 bg-[#0A0A0A]/90 backdrop-blur-md"),
           )}
         >
           {isTransparent && !prefersReducedMotion && (
@@ -380,7 +385,11 @@ export function Navbar({
               aria-hidden
               className={cn(
                 "absolute inset-0 z-0",
-                isShopLayout ? "bg-black" : "bg-[#0A0A0A]/90 backdrop-blur-md",
+                isWhiteVariant
+                  ? "bg-white"
+                  : isShopLayout
+                    ? "bg-black"
+                    : "bg-[#0A0A0A]/90 backdrop-blur-md",
               )}
             />
           )}
@@ -439,7 +448,10 @@ export function Navbar({
                             <Link
                               href={link.href}
                               className={cn(
-                                "block whitespace-nowrap rounded-sm py-2 text-[clamp(11px,1vw+8px,12px)] font-semibold tracking-[0.18em] text-white uppercase focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black sm:tracking-[0.2em]",
+                                "block whitespace-nowrap rounded-sm py-2 text-[clamp(11px,1vw+8px,12px)] font-semibold tracking-[0.18em] uppercase focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 sm:tracking-[0.2em]",
+                                isLightSurface
+                                  ? "text-black focus-visible:ring-black focus-visible:ring-offset-white"
+                                  : "text-white focus-visible:ring-white focus-visible:ring-offset-black",
                                 isLinkActive(link.href)
                                   ? "opacity-100"
                                   : "opacity-75 hover:opacity-100",
@@ -499,7 +511,7 @@ export function Navbar({
                 >
                   <NavbarActionButton
                     label="Search"
-                    isLight={isShopLayout ? false : isLightSurface}
+                    isLight={isLightSurface}
                     showLabelOnDesktop={false}
                     onClick={() => {
                       setMobileMenuOpen(false);
@@ -509,11 +521,11 @@ export function Navbar({
                     <NavSearchIcon />
                   </NavbarActionButton>
 
-                  <UserMenu isLight={isShopLayout ? false : isLightSurface} />
+                  <UserMenu isLight={isLightSurface} />
 
                   <NavbarActionButton
                     label="Cart"
-                    isLight={isShopLayout ? false : isLightSurface}
+                    isLight={isLightSurface}
                     showLabelOnDesktop={false}
                     onClick={() => {
                       dismissAddedToast();
@@ -540,9 +552,9 @@ export function Navbar({
                             }}
                             className={cn(
                               "absolute -top-1.5 -right-1.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-full px-0.5 text-[clamp(11px,1vw+8px,12px)] font-bold leading-none",
-                              isShopLayout || !isLightSurface
-                                ? "bg-white text-black"
-                                : "bg-black text-white",
+                              isLightSurface
+                                ? "bg-black text-white"
+                                : "bg-white text-black",
                             )}
                           >
                             {itemCount > 9 ? "9+" : itemCount}
@@ -561,9 +573,9 @@ export function Navbar({
                     className={cn(
                       "md:hidden",
                       COLOR_TRANSITION_CLASS,
-                      isShopLayout || !isLightSurface
-                        ? "text-white/90 hover:text-white"
-                        : "text-black/90 hover:text-black",
+                      isLightSurface
+                        ? "text-black/90 hover:text-black"
+                        : "text-white/90 hover:text-white",
                     )}
                   />
                 </div>
@@ -691,7 +703,7 @@ export function Navbar({
       <NavSearch
         open={searchOpen}
         onClose={() => setSearchOpen(false)}
-        isLight={isShopLayout ? false : isLightSurface}
+        isLight={isLightSurface}
       />
 
       <MobileMenuDrawer
